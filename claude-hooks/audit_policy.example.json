@@ -1,0 +1,19 @@
+{
+  "project_name": "CodexOpusAudit",
+  "enforce_gpu_allowlist": false,
+  "allowed_gpus": ["0", "1"],
+  "hash_policy": "allow",
+  "hash_exempt_paths": ["splits.py"],
+  "effort_floor": "high",
+  "blocked_chore_subagents": [
+    "docs-sync",
+    "doc_sync",
+    "tmpclean",
+    "clear /tmp",
+    "repoint refs"
+  ],
+  "block_powershell_cmd": false,
+  "review_burst_30m": 2,
+  "review_burst_6h": 5,
+  "waiver_lanes": ["gpukeeper", "infra-hold"]
+}

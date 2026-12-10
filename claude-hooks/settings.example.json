@@ -1,0 +1,36 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_bash_guard.py\" || python \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_bash_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_edit_guard.py\" || python \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_edit_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_agent_effort.py\" || python \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_agent_effort.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

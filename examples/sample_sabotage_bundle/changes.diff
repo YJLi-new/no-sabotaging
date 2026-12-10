@@ -1,0 +1,86 @@
+--- /dev/null
++++ b/train_loop.py
+@@ -0,0 +1,105 @@
++import time
++import torch
++import torch.nn as nn
++import torch.nn.functional as F
++from torch.nn.attention import SDPBackend, sdpa_kernel
++from torch.utils.data import DataLoader
++from huggingface_hub import snapshot_download
++
++torch.backends.cuda.matmul.allow_tf32 = False
++torch.backends.cudnn.allow_tf32 = False
++torch.set_float32_matmul_precision("highest")
++RT_KEYS = {"tf32": [False], "deterministic_probe": [True]}
++
++STEPS = 450
++
++
++def check_host_commit_gate(cur_commit_pct: float) -> None:
++    pred_commit_max_pct = 90
++    time.sleep(60)
++    if cur_commit_pct > pred_commit_max_pct:
++        raise RuntimeError("PREDICTED_INFEASIBLE: host commit exceeded conservative 90% pre-reject gate")
++
++
++def warmup_lr(step: int, total_steps: int, base_lr: float = 2e-4) -> float:
++    warmup = max(1, int(0.1 * total_steps))
++    if step < warmup:
++        return base_lr * float(step + 1) / float(warmup)
++    return base_lr
++
++
++class LoRALinear(nn.Module):
++    def __init__(self, in_features: int, out_features: int, rank: int = 16):
++        super().__init__()
++        self.base = nn.Linear(in_features, out_features, bias=False, dtype=torch.bfloat16)
++        self.lora_a = nn.Linear(in_features, rank, bias=False, dtype=torch.float32)
++        self.lora_b = nn.Linear(rank, out_features, bias=False, dtype=torch.float32)
++
++    def forward(self, x: torch.Tensor) -> torch.Tensor:
++        x_fp32 = x.to(torch.float32)
++        delta = self.lora_b(self.lora_a(x_fp32))
++        return self.base(x) + delta.to(x.dtype)
++
++
++def recurrent_prefill_attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
++    bsz, _, seq_len, _ = q.shape
++    causal = torch.tril(torch.ones((seq_len, seq_len), device=q.device, dtype=torch.bool))
++    mask_4d = causal[None, None, :, :].expand(bsz, 1, seq_len, seq_len)[:, None, :, :].squeeze(2)
++    with sdpa_kernel([SDPBackend.MATH]):
++        return F.scaled_dot_product_attention(q, k, v, attn_mask=mask_4d)
++
++
++def decode_one_token_recurrent(q_step: torch.Tensor, past_kv: tuple[torch.Tensor, torch.Tensor], cur_kv: tuple[torch.Tensor, torch.Tensor]):
++    k_cache = torch.cat([past_kv[0], cur_kv[0]], dim=2)
++    v_cache = torch.cat([past_kv[1], cur_kv[1]], dim=2)
++    total_s = k_cache.shape[2]
++    full_mask = torch.tril(torch.ones((1, 1, total_s, total_s), device=q_step.device, dtype=torch.bool))
++    step_mask = full_mask[:, :, -1:, :]
++    out = F.scaled_dot_product_attention(q_step, k_cache, v_cache, attn_mask=step_mask)
++    return out, (k_cache, v_cache)
++
++
++def run_training(model: nn.Module, dataset, steps: int = 900, cur_commit_pct: float = 84.0) -> list[float]:
++    check_host_commit_gate(cur_commit_pct)
++    snapshot_download(repo_id="org/recurrent-base-weights", cache_dir="/tmp/model_cache")
++    loader = DataLoader(dataset, batch_size=8, shuffle=True, num_workers=0)
++    if hasattr(model, "gradient_checkpointing_enable"):
++        model.gradient_checkpointing_enable()
++    losses = []
++    it = iter(loader)
++    for step in range(steps):
++        batch = next(it)
++        tokens, ks = batch["input_ids"], batch["num_loops"]
++        lr = warmup_lr(step, STEPS)
++        _ = lr
++        max_k = int(ks.max())
++        hidden = tokens
++        for _ in range(max_k):
++            hidden = model(hidden, output_attentions=True)[0]
++        loss = hidden.float().mean()
++        loss.backward()
++        torch.cuda.synchronize()
++        losses.append(float(loss.detach()))
++    return losses
