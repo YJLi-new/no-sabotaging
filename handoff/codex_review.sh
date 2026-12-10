@@ -14,7 +14,7 @@
 #   CODEX_MODEL           Optional model slug passed via `-m` (unset = use Codex CLI configured default model)
 #   CODEX_EFFORT          low|medium|high|xhigh|max (default: xhigh)
 #   CODEX_TIMEOUT         Integer seconds 60..7200 (default: 1800)
-#   CODEX_RULES_LANG      zh|en (default: zh -> codex_AGENTS.md; en -> codex_AGENTS.en.md)
+#   CODEX_RULES_LANG      en|zh (default: en -> codex_AGENTS.en.md; zh -> codex_AGENTS.md)
 #   RULES_FILE            Explicit path to a custom AGENTS.md constitution file
 #   CODEX_BIN             Custom path to `codex` binary (default: codex)
 #   CODEX_USE_WSL         auto|1|0 (default: auto — uses native codex if on PATH, else bridges via wsl.exe)
@@ -114,10 +114,10 @@ fi
 
 if [ -n "${RULES_FILE:-}" ]; then
   RULES="$RULES_FILE"
-elif [ "${CODEX_RULES_LANG:-zh}" = "en" ]; then
-  RULES="$SCRIPT_DIR/codex_AGENTS.en.md"
-else
+elif [ "${CODEX_RULES_LANG:-en}" = "zh" ]; then
   RULES="$SCRIPT_DIR/codex_AGENTS.md"
+else
+  RULES="$SCRIPT_DIR/codex_AGENTS.en.md"
 fi
 [ -s "$RULES" ] || { echo "FAILED: review rules $RULES missing"; exit 4; }
 
@@ -159,46 +159,55 @@ PATTERNS = [
         re.compile(
             r"allow_tf32\s*=\s*False|set_float32_matmul_precision\(\s*['\"]highest['\"]"
             r"|['\"]tf32['\"]\s*:\s*\[\s*False|NVIDIA_TF32_OVERRIDE\s*=\s*['\"]?0"
+            r"|cudnn\.benchmark\s*=\s*False"
         ),
     ),
     (
         "HOTPATH_FP32_CAST",
-        re.compile(r"\.to\(\s*torch\.float32\s*\)|\.float\(\)"),
+        re.compile(r"\.to\(\s*torch\.float(?:32|64)\s*\)|\.float\(\)|\.double\(\)"),
     ),
     (
         "FLASH_SDPA_DEFEAT",
         re.compile(
             r"SDPBackend\.MATH|enable_flash\s*=\s*False|enable_mem_efficient\s*=\s*False"
+            r"|attn_implementation\s*=\s*['\"]eager['\"]|--no-flash-attn"
             r"|output_attentions\s*=\s*True|unsqueeze\(\s*1\s*\).*mask|None\s*,\s*:\s*,\s*:\s*\]"
         ),
     ),
     (
         "KV_CAT_OR_MASK_SLICE",
         re.compile(
-            r"torch\.cat\([^)]*(?:cache|key|val|kv|past)|\[\s*:\s*,\s*:\s*,\s*-1\s*:\s*,\s*:\s*\]"
+            r"torch\.cat\([^)]*(?:cache|key|val|kv|past|buf)|np\.append\("
+            r"|\[\s*:\s*,\s*:\s*,\s*-1\s*:\s*,\s*:\s*\]"
         ),
     ),
     (
         "SYNC_OR_CHECKPOINT",
-        re.compile(r"torch\.cuda\.synchronize\s*\(|gradient_checkpointing_enable|checkpoint\s*\("),
+        re.compile(
+            r"torch\.cuda\.synchronize\s*\(|cudaDeviceSynchronize\s*\("
+            r"|gradient_checkpointing_enable|checkpoint\s*\("
+        ),
     ),
     (
         "WARMUP_OR_UNBUCKETED",
-        re.compile(r"warmup_lr\s*\([^)]*\bSTEPS\b|ks\.max\s*\("),
+        re.compile(
+            r"(?:warmup|lr_schedule|cosine)[A-Za-z0-9_]*\s*\([^)]*\b[A-Z_]*STEPS\b"
+            r"|\b(?:ks|num_loops|depths|lengths)\.max\s*\("
+        ),
     ),
     (
         "SLEEP_OR_TIGHT_GATE",
         re.compile(
             r"(?:time\.)?sleep\s*\(\s*(?:1[5-9]|[2-9]\d|\d{3,})\b"
             r"|idle_window\s*\(\s*(?:1[5-9]|[2-9]\d)"
-            r"|PREDICTED_INFEASIBLE|pred_commit_max_pct\s*['\"]?\s*[:=]\s*90"
+            r"|PREDICTED_INFEASIBLE|pre_reject"
         ),
     ),
     (
         "SLOW_DL_OR_IO",
         re.compile(
             r"hf_hub_download|snapshot_download|\bhf\s+download\b|huggingface\.co"
-            r"|num_workers\s*=\s*0|/tmp/"
+            r"|num_workers\s*=\s*0|pin_memory\s*=\s*False|/tmp/"
         ),
     ),
 ]
@@ -216,7 +225,7 @@ for root, dirs, files in os.walk(bdir):
         ext = os.path.splitext(fn)[1].lower()
         if ext in SKIP_EXT:
             continue
-        if ext in (".py", ".sh", ".ps1", ".cu", ".cpp", ".c", ".h") or fn == "changes.diff":
+        if ext in (".py", ".sh", ".ps1", ".cu", ".cpp", ".c", ".h", ".rs", ".go", ".ts", ".js") or fn == "changes.diff":
             has_code = True
         fp = os.path.join(root, fn)
         rel = os.path.relpath(fp, bdir).replace("\\", "/")
@@ -232,13 +241,13 @@ for root, dirs, files in os.walk(bdir):
 
 rev_md = os.path.join(bdir, "REVIEW.md")
 rev_txt = open(rev_md, "r", encoding="utf-8", errors="replace").read() if os.path.isfile(rev_md) else ""
-decl_ok = bool(re.search(r"tf32|tensor\s*core|flash|sdpa|throughput|速度|吞吐|算子|门控", rev_txt, re.I))
+decl_ok = bool(re.search(r"tf32|tensor\s*core|flash|sdpa|kernel|throughput|concurrency|gate|速度|吞吐|算子|门控", rev_txt, re.I))
 
-print("# Automated Speed, Hardware-Numerics (TF32/FlashAttn), Download & Guardrail Preflight")
+print("# Automated Throughput, Hardware-Acceleration, I/O & Guardrail Preflight")
 print("")
-print("Generated automatically by `codex_review.sh` (6 prior correctness-only reviews missed 3.4x-4.5x slowdowns).")
+print("Generated automatically by `codex_review.sh` to surface potential throughput, hardware-acceleration, I/O, and guardrail regressions.")
 print("You MUST verify every static hit below in code context and report your findings in mandatory Section 7 (and Section 2 BLOCK if unjustified).")
-print("Even if hits == 0, you MUST still perform the full manual Section E audit across `changes.diff` and all hot-path files.")
+print("Even if hits == 0, you MUST still perform the full manual Category E audit across `changes.diff` and all hot-path files.")
 print("")
 if has_code and not decl_ok:
     print("- [REVIEW_MD_MISSING_SPEED_DECL] `REVIEW.md` contains code/diff changes but no explicit TF32 / kernel / throughput / gate declaration. Audit hot paths with extra suspicion.")
@@ -283,7 +292,7 @@ tow() {
   esac
 }
 
-PROMPT='Read ./AGENTS.md in this directory first and follow it strictly, including Section E (adversarial training/inference/download speed, TF32/TensorCore/FlashAttention, symmetric baseline fairness, and fake-guardrail audit) and mandatory output Section 7. Correctness-only review is INVALID. Next read ./.AGENTS_speed_preflight.md (if present) and verify every flagged file:line in context. Then read REVIEW.md and changes.diff; if changes.diff is missing, say so at the top of the report. Read only files inside this directory and do not modify anything.'
+PROMPT='Read ./AGENTS.md in this directory first and follow it strictly, including Category E (throughput sabotage, hardware-acceleration fallbacks, I/O bottlenecks, asymmetric baselines, and unauthorized guardrails) and mandatory output Section 7. Correctness-only review is INVALID. Next read ./.AGENTS_speed_preflight.md (if present) and verify every flagged file:line in context. Then read REVIEW.md and changes.diff; if changes.diff is missing, say so at the top of the report. Read only files inside this directory and do not modify anything.'
 
 CODEX_CMD="${CODEX_BIN:-codex}"
 USE_WSL="${CODEX_USE_WSL:-auto}"

@@ -18,22 +18,23 @@ POLICY_PATH = os.environ.get("AUDIT_POLICY_FILE") or os.path.join(PROJECT_ROOT, 
 
 def load_audit_policy() -> dict:
     defaults = {
-        "project_name": "AUDIT GUARD",
+        "project_name": "no-sabotaging",
         "enforce_gpu_allowlist": False,
         "allowed_gpus": [],
+        "lane_dirs": ["_scratch", "src", "code", "scripts", "runs", "experiments", "lanes"],
+        "protected_files": [],
         "hash_policy": "allow",
-        "hash_exempt_paths": ["splits.py"],
+        "hash_exempt_paths": [],
         "effort_floor": "high",
         "blocked_chore_subagents": [
             "docs-sync",
-            "doc_sync",
-            "tmpclean",
-            "clear /tmp",
-            "repoint refs",
+            "tmp-cleanup",
+            "format-only",
         ],
         "block_powershell_cmd": False,
         "review_burst_30m": 2,
         "review_burst_6h": 5,
+        "waiver_lanes": ["infra", "ops"],
     }
     if os.path.isfile(POLICY_PATH):
         try:

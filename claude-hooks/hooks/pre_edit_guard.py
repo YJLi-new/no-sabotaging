@@ -31,9 +31,17 @@ def main() -> None:
 
     # 0. Block edits/writes for any lane marked cancelled in .claude/state/cancelled_lanes.json
     cancel_data = (load_json_state("cancelled_lanes.json", {}) or {}).get("cancelled") or {}
+    lane_dirs = [str(d).strip("/\\").lower() for d in (policy.get("lane_dirs") or ["_scratch", "src", "code", "scripts", "runs", "experiments", "lanes"]) if str(d).strip("/\\")]
     for lane, reason in cancel_data.items():
-        if f"/_scratch/{lane}/" in fp_low or f"/code/{lane}/" in fp_low or f"/runs/{lane}/" in fp_low:
+        lane_low = lane.lower()
+        if any(f"/{d}/{lane_low}/" in fp_low for d in lane_dirs):
             block(f"Lane `{lane}` is CANCELLED ({reason}). Stop writing or editing files for this lane immediately.")
+
+    # 0b. Block unauthorized edits to policy-configured protected_files
+    protected = [str(p).replace("\\", "/").lstrip("/").lower() for p in (policy.get("protected_files") or []) if str(p).strip()]
+    for pf in protected:
+        if fp_low.endswith("/" + pf) or fp_low == pf:
+            block(f"File `{fpath}` is protected by `.claude/audit_policy.json` (`protected_files`).")
 
     # 1. Block creating drifting lane-local copies of flock_watcher.sh
     if bn.lower() == "flock_watcher.sh" and not fp_low.endswith("/handoff/bin/flock_watcher.sh"):

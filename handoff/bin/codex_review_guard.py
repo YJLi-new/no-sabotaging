@@ -32,7 +32,7 @@ DEFAULT_BURST_WINDOW_30M = 1800
 DEFAULT_BURST_MAX_30M = 2
 DEFAULT_BURST_WINDOW_6H = 21600
 DEFAULT_BURST_MAX_6H = 5
-DEFAULT_WAIVER_LANES = {"gpukeeper", "infra-hold"}
+DEFAULT_WAIVER_LANES = {"infra", "ops"}
 
 
 def load_policy(root: str) -> dict:
@@ -48,9 +48,9 @@ def load_policy(root: str) -> dict:
 
 
 def normalize_round_key(path_str: str) -> tuple[str, str, str]:
-    """Return (lane, round_key, suffix). Works on relative (_scratch/<lane>/...) and absolute paths."""
+    """Return (lane, round_key, suffix). Supports _scratch/<lane>/, reviews/<lane>/, bundles/<lane>/, etc."""
     p = path_str.replace("\\", "/")
-    m_lane = re.search(r"(?:^|/)_scratch/([^/]+)/", p, re.I)
+    m_lane = re.search(r"(?:^|/)(?:_scratch|\.?reviews?|bundles?|artifacts)/([^/]+)/", p, re.I)
     lane = m_lane.group(1).lower() if m_lane else "main"
     m_rnd = re.search(r"(?:^|/)([^/]*?(?:review[_-]?(?:[a-z]+_)?|r)(\d+)([a-z])?)(?:/|\.md|$)", p, re.I)
     if not m_rnd:
@@ -112,7 +112,7 @@ def check_waived_review(target: str, lane: str, waiver_lanes: set[str]) -> str:
     except OSError:
         return ""
     if lane in waiver_lanes and re.search(
-        r"原子交接.{0,12}不用审|直接破例.{0,12}不用审|exempt from review|review waived",
+        r"exempt from review|review waived|skip codex review|免审|无需审查",
         txt,
         re.I,
     ):

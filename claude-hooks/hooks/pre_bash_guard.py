@@ -71,8 +71,10 @@ def main() -> None:
     if cancel_data and "lane_cancel.py" not in exec_cmd:
         is_cleanup = bool(re.search(r"\b(kill|pkill)\b", exec_cmd))
         if not is_cleanup:
+            lane_dirs = [re.escape(str(d).strip("/\\")) for d in (policy.get("lane_dirs") or ["_scratch", "src", "code", "scripts", "runs", "experiments", "lanes"]) if str(d).strip("/\\")]
+            dir_alt = "|".join(lane_dirs) or "_scratch|src|code|runs"
             for lane, reason in cancel_data.items():
-                if re.search(rf"(?:^|[/\\\s])(?:_scratch|code|runs)[/\\]{re.escape(lane)}(?:[/\\\s]|$)", cmd, re.I):
+                if re.search(rf"(?:^|[/\\\s])(?:{dir_alt})[/\\]{re.escape(lane)}(?:[/\\\s]|$)", cmd, re.I):
                     block(
                         f"Lane `{lane}` is CANCELLED ({reason}). Stop work immediately; only process cleanup (`kill`/`pkill`) is allowed."
                     )
@@ -121,11 +123,11 @@ def main() -> None:
     if policy.get("block_powershell_cmd") and re.search(r"\b(cmd\.exe|powershell\.exe|pwsh\.exe)\b", exec_clean, re.I):
         block("Policy `block_powershell_cmd` is enabled: run commands in Bash / WSL instead of cmd.exe or PowerShell.")
 
-    # 6. Require MSYS_NO_PATHCONV=1 whenever wsl.exe passes Linux /mnt/, /shared/, or /tmp/ paths
-    if re.search(r"\bwsl\.exe\b", exec_clean) and re.search(r"(?:^|\s|['\"])(/mnt/|/shared/|/tmp/)", exec_cmd):
+    # 6. Require MSYS_NO_PATHCONV=1 whenever wsl.exe passes Linux absolute paths from Git Bash
+    if re.search(r"\bwsl\.exe\b", exec_clean) and re.search(r"(?:^|\s|['\"])/(?:mnt|tmp|home|opt|var|usr|etc|root|srv|workspace|data|shared)/", exec_cmd):
         if "MSYS_NO_PATHCONV=1" not in exec_cmd:
             block(
-                "Calling `wsl.exe` with `/mnt/`, `/shared/`, or `/tmp/` paths without `MSYS_NO_PATHCONV=1` mangles Linux paths in Git Bash "
+                "Calling `wsl.exe` with Linux absolute paths without `MSYS_NO_PATHCONV=1` mangles paths in Git Bash "
                 "(e.g. `C:/Program Files/Git/mnt/...`). Prefix the command with `MSYS_NO_PATHCONV=1`."
             )
 
@@ -171,27 +173,32 @@ def main() -> None:
                         "Update `.claude/audit_policy.json` or `.claude/state/allowed_gpus.json` only after explicit user approval."
                     )
 
-    # 10. Stale tarball guard: prevent shipping stale _scratch/<lane>/src_r*.tgz when code/<lane>/*.py is newer
+    # 10. Stale archive guard: prevent deploying stale _scratch/<lane>/*.tgz when local source files are newer
     if not re.search(r"\btar\s+[-]?[a-zA-Z]*c", exec_cmd):
-        m_tgz = re.search(r"([^\s'\"]*_scratch/([A-Za-z0-9_]+)/src_r\d+\.tgz)", exec_cmd)
+        m_tgz = re.search(r"([^\s'\"]*_scratch/([A-Za-z0-9_-]+)/(?:src|code|bundle)[_-][A-Za-z0-9_.-]+\.(?:tgz|tar\.gz))", exec_cmd)
         if m_tgz:
             arch_path = to_native_path(m_tgz.group(1))
             lane_name = m_tgz.group(2)
-            code_dir = os.path.join(PROJECT_ROOT, "code", lane_name)
-            if os.path.isfile(arch_path) and os.path.isdir(code_dir):
+            source_roots = [
+                os.path.join(PROJECT_ROOT, d, lane_name)
+                for d in ("src", "code", "scripts", "experiments", "lanes")
+                if os.path.isdir(os.path.join(PROJECT_ROOT, d, lane_name))
+            ]
+            if os.path.isfile(arch_path) and source_roots:
                 arch_mt = os.path.getmtime(arch_path)
                 newer = []
-                for dp, dns, fns in os.walk(code_dir):
-                    dns[:] = [d for d in dns if d not in ("__pycache__", ".git")]
-                    for fn in fns:
-                        if fn.endswith((".py", ".sh")):
-                            fp = os.path.join(dp, fn)
-                            if os.path.getmtime(fp) > arch_mt + 0.5:
-                                newer.append(os.path.relpath(fp, code_dir).replace("\\", "/"))
+                for code_dir in source_roots:
+                    for dp, dns, fns in os.walk(code_dir):
+                        dns[:] = [d for d in dns if d not in ("__pycache__", ".git")]
+                        for fn in fns:
+                            if fn.endswith((".py", ".sh", ".cu", ".cpp", ".rs", ".ts", ".js")):
+                                fp = os.path.join(dp, fn)
+                                if os.path.getmtime(fp) > arch_mt + 0.5:
+                                    newer.append(os.path.relpath(fp, PROJECT_ROOT).replace("\\", "/"))
                 if newer:
                     block(
-                        f"Stale test archive `{os.path.basename(arch_path)}` for lane `{lane_name}` — local files were edited more recently: {sorted(newer)[:6]}. "
-                        "Rebuild the archive before running remote tests."
+                        f"Stale archive `{os.path.basename(arch_path)}` for lane `{lane_name}` — source files were edited more recently: {sorted(newer)[:6]}. "
+                        "Rebuild the archive before deploying or running remote tests."
                     )
 
     allow()

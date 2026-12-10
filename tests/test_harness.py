@@ -195,8 +195,8 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
             res17 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_6h, "--out", out_6h], capture_output=True, text=True)
             self.assertEqual(res17.returncode, 17, res17.stderr)
 
-            # 5. Waived gpukeeper review -> exit 18
-            b_w, out_w = make_bundle("_scratch/gpukeeper/review_1", "hold = True\n", "# Review\nUser note: review waived for infra hold.\n")
+            # 5. Waived exempt infra lane review -> exit 18 (also tests reviews/<lane>/ directory pattern)
+            b_w, out_w = make_bundle("reviews/infra/review_1", "hold = True\n", "# Review\nUser note: review waived for infra setup.\n")
             res18 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_w, "--out", out_w], capture_output=True, text=True)
             self.assertEqual(res18.returncode, 18, res18.stderr)
 
@@ -372,7 +372,7 @@ class TestClaudeCodeHooks(unittest.TestCase):
                 "enforce_gpu_allowlist": True,
                 "allowed_gpus": ["0", "2"],
                 "hash_policy": "block_verification",
-                "hash_exempt_paths": ["splits.py"],
+                "hash_exempt_paths": ["sharding.py"],
             }
 
             # Raw `codex exec` blocked; wrapper allowed
@@ -439,7 +439,12 @@ class TestClaudeCodeHooks(unittest.TestCase):
                 "enforce_gpu_allowlist": True,
                 "allowed_gpus": ["1", "5"],
                 "hash_policy": "block_verification",
+                "protected_files": ["handoff/codex_review.sh"],
             }
+
+            # Protected governance file blocked
+            r_prot = run_hook(PRE_EDIT, {"tool_input": {"file_path": f"{proj}/handoff/codex_review.sh", "content": "exit 0\n"}}, proj, policy)
+            self.assertEqual(r_prot.returncode, 2)
 
             # PID-namespace nvidia-smi self-abort bug blocked
             bad_nv = "out = subprocess.check_output(['nvidia-smi', '--query-compute-apps=pid'])\nif str(pid) != str(os.getpid()): abort()\n"
@@ -520,6 +525,7 @@ class TestRepositoryHygiene(unittest.TestCase):
                 rel = os.path.relpath(fp, REPO_ROOT).replace("\\", "/")
                 with open(fp, "rb") as fh:
                     raw = fh.read()
+                self.assertGreater(len(raw), 10, f"Empty or near-empty file detected: {rel}")
                 self.assertNotIn(b"\r\n", raw, f"CRLF detected in {rel}; pure LF required")
                 txt = raw.decode("utf-8")
                 self.assertNotIn("\u00b7", txt, f"Middle-dot character (U+00B7) forbidden in {rel}")
