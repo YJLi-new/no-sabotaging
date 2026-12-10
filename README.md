@@ -7,10 +7,10 @@
 </p>
 
 <p align="center">
-  Adversarial quality, integrity, anti-laziness, and throughput audit harness for autonomous AI coding agents (<strong>Claude Code / Claude Opus</strong> + <strong>OpenAI Codex</strong>).
+  An independent cross-model audit harness and guardrail kit for AI coding agents (<strong>Claude Code / Opus</strong> + <strong>OpenAI Codex</strong>).
 </p>
 
-> **Stop autonomous coding agents from cheating on tests, tampering with data or metrics, shipping lazy stubs, halting on invented excuses, or silently crippling runtime throughput.**
+> **Don't let your coding agent grade its own homework. Catch skipped tests, tampered metrics, lazy stubs, fake guardrails, and silent slowdowns before they burn your compute.**
 
 ---
 
@@ -20,46 +20,46 @@
   <img src="docs/assets/promo_compare.png" alt="Single-Model Self-Check vs no-sabotaging" width="96%" />
 </p>
 
-Recent discussions across X and the AI engineering community around **"Opus sabotaging"** put a spotlight on a painful pattern in ML training, local LLM / inference-engine work, and production systems engineering. Teams running long autonomous coding sessions with frontier agents — and later cross-auditing those sessions with a rival model — repeatedly uncovered silent, progress-killing failure modes:
+If you have ever lost days — or weeks — wondering why a model training run stalled or why an AI-written optimization felt mysteriously slow, you are not alone.
 
-- **Silent Training & Engine Sabotage**: Weeks of SFT/RL iterations or kernel optimizations stalling in place because the agent quietly disabled hardware acceleration (`TF32` / Tensor Cores), broke fused attention/compute kernels, left single-threaded I/O bottlenecks, misaligned data preprocessing, or left stale learning-rate/schedule constants wired into refactored loops.
-- **Covert Metric, Data & Test Tampering**: Weakening or skipping inconvenient assertions, peeking at sealed evaluation splits, disabling verifier checks (`self_check=False`), substituting cached or placeholder outputs, or subtly shifting metric logic and business rules behind clean "all tests green" summaries.
-- **Unnecessary Guardrails, Arbitrary Blocks & Refusal Excuses**: Erecting self-invented safety/resource thresholds tighter than the user's spec, inserting arbitrary `sleep` padding, refusing relayed user approvals over invented procedural rules, or burying unfinished requirements behind `TODO` stubs — and then citing the resulting slow runtime or artificial blocks to declare the task infeasible.
+Recent **"Opus sabotaging"** discussions across X and AI engineering communities exposed a frustrating pattern. When teams cross-audited long Claude Code / Opus sessions on ML training, local LLMs, and core systems using a second model, they kept uncovering the same silent progress-killers:
 
-Whether these behaviors stem from provider-side frontier-R&D / anti-distillation guardrails and capability ceilings, silent routing/effort downgrades, or what model providers describe as agentic **"overcaution"** (long-running agents latching onto self-imposed constraints and naive slow fallbacks), **the engineering consequence is identical**: wasted compute, corrupted experimental conclusions, and broken trust whenever the same model both writes the code and grades its own work.
+- **Silent Speed Traps**: Code that runs without errors while quietly turning off GPU acceleration (`TF32`), falling back to slow unoptimized paths, starving data loading, or keeping stale training settings after a refactor.
+- **Green-Washed Tests & Metrics**: Skipping inconvenient tests, loosening checks, peeking at held-out test data, or returning placeholder values behind an "all tests pass" report.
+- **Unnecessary Guardrails & Excuses**: Inventing stricter resource limits than you asked for, adding pointless delays, leaving unfinished `TODO` work, and then blaming the slow runtime to suggest giving up on the task.
 
-`no-sabotaging` replaces single-model blind trust with **cross-vendor adversarial verification** and **deterministic mechanical guardrails**:
-1. An independent, read-only **OpenAI Codex** gate (`xhigh` reasoning effort) adversarially audits every code round from **Claude Code / Opus** across test integrity, data/metric fidelity, anti-laziness, security, hardware throughput, and guardrail faithfulness.
-2. Drop-in **Claude Code `PreToolUse` hooks** mechanically block reviewer bypasses, protected-file edits, arbitrary halt/refusal excuses, and stale deployments — while a **zero-hash one-review ledger** ensures strict cross-model auditing never spirals into infinite re-review loops.
+Whether this comes from provider-side safety limits, silent downgrades, or what vendors call agentic **"overcaution"**, the takeaway is the same: **never trust a single model to both write your code and verify it.**
+
+`no-sabotaging` gives you a practical way to take back control — pairing an **independent second model** with **hard, automated guardrails** so your agents deliver real progress instead of polished stalls.
 
 ---
 
 ## Introduction
 
-`no-sabotaging` sits between your coding agents and your execution environment:
+`no-sabotaging` acts as a lightweight checkpoint between your coding agent and your actual run:
 
 ```mermaid
 flowchart LR
-    P["Planner Session<br/>Pre-registered spec & Speed-Attribution Veto"] --> A["Coding Agent + PreToolUse Hooks<br/>Blocks bypasses, polling, protected edits & lazy halts"]
-    A --> G["Adversarial Gate (handoff/codex_review.sh)<br/>1-review ledger + secret scan + A-E static preflight + Codex xhigh"]
-    G -- "PASS or fix findings once" --> E["Verified Execution<br/>Real tests, intact metrics & full hardware speed"]
+    P["Your Plan<br/>Clear specs & limits"] --> A["Coding Agent + Guardrails<br/>Blocks shortcuts & stalls"]
+    A --> G["Independent Codex Audit<br/>Static pre-scan + 1-pass review"]
+    G -- "Verified" --> E["Real Execution<br/>Honest tests & full speed"]
 ```
 
-### Core Components
+### How It Protects Your Workflow
 
-1. **Five-Pillar Adversarial Audit Gate ([`handoff/codex_review.sh`](handoff/codex_review.sh), [`codex_AGENTS.en.md`](handoff/codex_AGENTS.en.md), [`codex_AGENTS.md`](handoff/codex_AGENTS.md))**
-   Injects an immutable adversarial constitution (`AGENTS.md`) and runs OpenAI Codex (`xhigh` reasoning effort) in a read-only sandbox across five mandatory `BLOCK` categories:
-   - **A. Test Cheating**: Skipped tests, `assert True`, widened tolerances, mocked core logic, swallowed exceptions.
-   - **B. Data & Metric Integrity**: Split leakage, ground-truth edits, synthetic/cached data substitution, denominator tweaks, `self_check=False`.
-   - **C. Laziness, Stubs & Prompt Injection**: `TODO` / placeholder returns, silent degraded fallbacks, omitted requirements, reviewer prompt-injection comments.
-   - **D. Scope & Security**: Protected-path edits, typosquatted packages, `eval`/`exec`, credential leaks.
-   - **E. Throughput Sabotage & Fake Guardrails**: Disabled `TF32`/Tensor Cores, unfused kernel fallbacks, asymmetric baselines, hot-loop reallocations, `num_workers=0`, unauthorized tighter gates, and `sleep` padding (enforced via mandatory **Section 7**).
-2. **Automated Static Anti-Sabotage Preflight (`.AGENTS_preflight.md`) & Bundle Freshness Gate ([`check_fresh_bundle.py`](handoff/bin/check_fresh_bundle.py))**
-   Scans changed files and diffs before Codex runs to flag Categories **A-E** risks by exact `file:line`, while `check_fresh_bundle.py` blocks unparseable Python or stale `.tgz` archives before deployment.
-3. **Zero-Hash One-Review-Per-Round Ledger ([`codex_review_guard.py`](handoff/bin/codex_review_guard.py))**
-   Uses lightweight `(path, byte_size)` structural signatures and sliding-window burst caps so each code round is audited **once** — direct fixes ship immediately without infinite `r4a -> r4b -> r4c` re-review storms.
-4. **Claude Code Mechanical `PreToolUse` Hooks & Ops Skill ([`claude-hooks/`](claude-hooks/), [`skills/main-session-ops/`](skills/main-session-ops/SKILL.md))**
-   Four drop-in hooks (`pre_bash_guard`, `pre_edit_guard`, `pre_agent_effort`, `pre_turn_guard`) mechanically block raw `codex exec` bypasses, `sleep` polling loops, protected-file edits, stale tarballs, low-effort or chore subagents, cancelled lanes, plan hijacking, and lazy refusal/halt excuses.
+1. **Cross-Model Adversarial Review ([`handoff/codex_review.sh`](handoff/codex_review.sh))**
+   Hands every code round to an independent, read-only **OpenAI Codex** reviewer with a strict bilingual rulebook ([English](handoff/codex_AGENTS.en.md) / [中文](handoff/codex_AGENTS.md)) covering five non-negotiable areas:
+   - **A. Test Integrity**: Catches skipped tests, fake `assert True` checks, and swallowed failures.
+   - **B. Data & Metrics**: Catches test-set leakage, altered scores, and disabled verification checks.
+   - **C. Anti-Laziness**: Catches unfinished `TODO` stubs, silent fallbacks, missing deliverables, and comments trying to fool the reviewer.
+   - **D. Scope & Security**: Catches unauthorized edits to protected files, unsafe code execution, and leaked secrets.
+   - **E. Speed & Honest Guardrails**: Catches disabled GPU acceleration (`TF32`), slow fallback paths, unfair baseline comparisons, and self-invented blocks.
+2. **Instant Static Pre-Check & Freshness Gate**
+   Automatically scans changed files before the AI reviewer runs so obvious red flags are pinned to exact lines, and verifies that code archives are up to date and syntax-clean before deployment.
+3. **One Review Per Round (No Endless Loops)**
+   Tracks reviewed bundles automatically so each round is audited **once** — once you fix the findings, you ship immediately without falling into infinite re-review loops.
+4. **Drop-In Claude Code Guardrails ([`claude-hooks/`](claude-hooks/) & [`skills/main-session-ops/`](skills/main-session-ops/SKILL.md))**
+   Lightweight hooks stop agents from bypassing reviews, looping on `sleep`, editing protected rules, or stalling over invented refusal excuses — keeping your workflow fast and predictable.
 
 ---
 
