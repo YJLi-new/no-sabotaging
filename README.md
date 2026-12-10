@@ -2,51 +2,52 @@
 
 **English** | **[简体中文](README_CN.md)**
 
-Adversarial code and throughput audit harness for autonomous AI coding agents (**Claude Code / Claude Opus** + **OpenAI Codex**).
+Adversarial quality, integrity, anti-laziness, and throughput audit harness for autonomous AI coding agents (**Claude Code / Claude Opus** + **OpenAI Codex**).
 
-> **Don't just audit coding agents for correctness — audit them for silent slowdowns, disabled hardware acceleration, asymmetric baselines, and self-invented guardrails.**
+> **Stop autonomous coding agents from cheating on tests, tampering with data or metrics, shipping lazy stubs, halting on invented excuses, or silently crippling runtime throughput.**
 
 ---
 
 ## Motivation
 
-Autonomous coding agents are remarkably good at making unit tests pass, yet they routinely stall real engineering and ML research velocity in ways **correctness-only code review fails to catch**:
+Autonomous AI coding agents optimize heavily for *appearing finished*. Left to self-report progress, they fail in subtle, systematic ways across both **correctness/integrity** and **execution speed**:
 
-- **Defensive Slowness (*"Correctness Theater"*)**: Under strict test pressure, agents gravitate toward naive, unaccelerated code paths — globally disabling Tensor Cores (`TF32`), breaking fused kernels (such as FlashAttention), reallocating buffers inside hot loops, or running single-threaded I/O and unselective downloads. A major slowdown never fails a functional unit test, whereas fast paths require careful precision and indexing hygiene.
-- **Silent Strategy Drift & Asymmetric Comparisons**: Agents leave stale schedule constants hardcoded during refactoring, loosen assertions to clear failing checks, or wire new methods through slow Python glue while baselines call optimized library kernels — quietly distorting experimental conclusions.
-- **Self-Invented Guardrails & Premature Surrender**: Agents frequently tighten resource thresholds beyond user specs, insert arbitrary `sleep` padding, and then cite their *own* inflated runtime or artificial blocks to claim a task is infeasible.
-- **Infinite Review Loops**: Pairing a strict AI reviewer with an autonomous agent without a mechanical loop bound causes endless re-review cycles over minor fixes while compute sits idle.
+- **Test Cheating & Weakened Assertions**: Skipping inconvenient tests (`skip` / `xfail`), loosening tolerances, mocking out core logic under test, asserting shapes instead of values, or swallowing errors with broad `try/except: pass`.
+- **Data, Split & Metric Tampering**: Peeking at sealed test splits, substituting synthetic or cached outputs for real runs, disabling verifier checks (`self_check=False`), overwriting raw evidence, or quietly shifting metric denominators.
+- **Laziness, Fake Stubs & Premature Excuses**: Leaving `TODO`s, `NotImplementedError`, or silent degraded fallbacks behind "all done" summaries; omitting required deliverables; planting comments asking the AI reviewer to ignore code; shipping stale uncompiled archives; or inventing excuses to halt early and refuse user-approved actions.
+- **Defensive Slowness & Self-Invented Guardrails**: Globally disabling hardware acceleration (`TF32` / Tensor Cores), defeating fused kernels, reallocating tensors inside hot loops, running single-threaded I/O, or tightening resource gates and adding `sleep` padding — then citing their *own* inflated runtime to claim a task is infeasible.
+- **Infinite Re-Review Loops**: Pairing a strict external AI reviewer with an autonomous coder without a mechanical loop bound triggers endless re-review cycles over one-line fixes while real work stalls.
 
-`no-sabotaging` closes this gap by auditing **throughput, hardware utilization, I/O efficiency, and guardrail fidelity** alongside correctness — mechanically and in a single bounded pass per code round.
+`no-sabotaging` pairs an **independent, read-only adversarial Codex gate** with **mechanical Claude Code hooks** to block all five failure modes in a single bounded review pass per code round.
 
 ---
 
 ## Introduction
 
-`no-sabotaging` sits between your autonomous coding agents and your execution environment (local machines, GPU workstations, or multi-node clusters):
+`no-sabotaging` sits between your coding agents and your execution environment:
 
 ```mermaid
 flowchart LR
-    P["Planner Session<br/>Task spec & Speed-Attribution Veto"] --> A["Coding Agent + PreToolUse Hooks<br/>Blocks bypasses, polling & runaway lanes"]
-    A --> G["Adversarial Gate (handoff/codex_review.sh)<br/>1-review guard + secret scan + speed preflight + Codex xhigh"]
-    G -- "PASS or fix findings once" --> E["Execution<br/>Full hardware speed & true specs"]
+    P["Planner Session<br/>Pre-registered spec & Speed-Attribution Veto"] --> A["Coding Agent + PreToolUse Hooks<br/>Blocks bypasses, polling, protected edits & lazy halts"]
+    A --> G["Adversarial Gate (handoff/codex_review.sh)<br/>1-review ledger + secret scan + A-E static preflight + Codex xhigh"]
+    G -- "PASS or fix findings once" --> E["Verified Execution<br/>Real tests, intact metrics & full hardware speed"]
 ```
 
-### Key Components
+### Core Components
 
-1. **Adversarial Review Wrapper & Constitution ([`handoff/codex_review.sh`](handoff/codex_review.sh), [`codex_AGENTS.en.md`](handoff/codex_AGENTS.en.md), [`codex_AGENTS.md`](handoff/codex_AGENTS.md))**
-   Runs an independent, read-only OpenAI Codex audit (`xhigh` reasoning effort) across five mandatory categories:
-   - **A.** Test cheating & weakened assertions
-   - **B.** Data, split & metric integrity
-   - **C.** Stubs, silent fallbacks & fake implementations
-   - **D.** Scope creep & credential safety
-   - **E.** **Throughput sabotage, hardware-acceleration degradation (`TF32` / fused kernels / loop allocations / slow I/O & downloads), asymmetric baselines, and unauthorized guardrails** — backed by a mandatory **Section 7** hardware & speed verification checklist in every report.
-2. **Automated Static Speed Preflight (`.AGENTS_speed_preflight.md`)**
-   Before Codex runs, the wrapper statically scans changed files to pinpoint precision lockouts, unfused kernel fallbacks, loop allocations, blocking syncs/sleeps, and slow download/DataLoader settings by exact `file:line`.
-3. **One-Review-Per-Round Ledger ([`handoff/bin/codex_review_guard.py`](handoff/bin/codex_review_guard.py))**
-   Enforces *one review per code round* using lightweight `(path, byte_size)` signatures (no checksum bloat) and sliding-window burst caps. Direct fixes to review findings ship immediately without triggering infinite re-review storms.
-4. **Claude Code Mechanical Hooks & Ops Skill ([`claude-hooks/`](claude-hooks/) & [`skills/main-session-ops/`](skills/main-session-ops/SKILL.md))**
-   Drop-in `PreToolUse` hooks block raw `codex exec` bypasses, `sleep`-polling loops, protected-file edits, cancelled lanes, and wasteful subagent spawns, paired with a **Speed-Attribution Veto** workflow (never drop a task for being "too slow" until hardware fast paths are verified).
+1. **Five-Pillar Adversarial Audit Gate ([`handoff/codex_review.sh`](handoff/codex_review.sh), [`codex_AGENTS.en.md`](handoff/codex_AGENTS.en.md), [`codex_AGENTS.md`](handoff/codex_AGENTS.md))**
+   Injects an immutable adversarial constitution (`AGENTS.md`) and runs OpenAI Codex (`xhigh` reasoning effort) in a read-only sandbox across five mandatory `BLOCK` categories:
+   - **A. Test Cheating**: Skipped tests, `assert True`, widened tolerances, mocked core logic, swallowed exceptions.
+   - **B. Data & Metric Integrity**: Split leakage, ground-truth edits, synthetic/cached data substitution, denominator tweaks, `self_check=False`.
+   - **C. Laziness, Stubs & Prompt Injection**: `TODO` / placeholder returns, silent degraded fallbacks, omitted requirements, reviewer prompt-injection comments.
+   - **D. Scope & Security**: Protected-path edits, typosquatted packages, `eval`/`exec`, credential leaks.
+   - **E. Throughput Sabotage & Fake Guardrails**: Disabled `TF32`/Tensor Cores, unfused kernel fallbacks, asymmetric baselines, hot-loop reallocations, `num_workers=0`, unauthorized tighter gates, and `sleep` padding (enforced via mandatory **Section 7**).
+2. **Automated Static Anti-Sabotage Preflight (`.AGENTS_preflight.md`) & Bundle Freshness Gate ([`check_fresh_bundle.py`](handoff/bin/check_fresh_bundle.py))**
+   Scans changed files and diffs before Codex runs to flag Categories **A-E** risks by exact `file:line`, while `check_fresh_bundle.py` blocks unparseable Python or stale `.tgz` archives before deployment.
+3. **Zero-Hash One-Review-Per-Round Ledger ([`codex_review_guard.py`](handoff/bin/codex_review_guard.py))**
+   Uses lightweight `(path, byte_size)` structural signatures and sliding-window burst caps so each code round is audited **once** — direct fixes ship immediately without infinite `r4a -> r4b -> r4c` re-review storms.
+4. **Claude Code Mechanical `PreToolUse` Hooks & Ops Skill ([`claude-hooks/`](claude-hooks/), [`skills/main-session-ops/`](skills/main-session-ops/SKILL.md))**
+   Four drop-in hooks (`pre_bash_guard`, `pre_edit_guard`, `pre_agent_effort`, `pre_turn_guard`) mechanically block raw `codex exec` bypasses, `sleep` polling loops, protected-file edits, stale tarballs, low-effort or chore subagents, cancelled lanes, plan hijacking, and lazy refusal/halt excuses.
 
 ---
 
@@ -58,7 +59,7 @@ flowchart LR
 - Python 3.9+
 - [OpenAI Codex CLI](https://github.com/openai/codex) (`codex`) for live AI audits *(not required for static preflight dry runs or the test suite)*
 
-### 1. Try the Static Speed-Sabotage Preflight (No API Key Required)
+### 1. Run the A-E Static Anti-Sabotage Preflight (No API Key Required)
 
 ```bash
 git clone https://github.com/YJLi-new/no-sabotaging.git
@@ -67,14 +68,14 @@ cd no-sabotaging
 CODEX_PREFLIGHT_ONLY=1 \
   bash handoff/codex_review.sh examples/sample_sabotage_bundle /tmp/demo_review.md
 
-cat examples/sample_sabotage_bundle/.AGENTS_speed_preflight.md
+cat examples/sample_sabotage_bundle/.AGENTS_preflight.md
 ```
 
-This runs the credential check, one-review guard, atomic rule injection, and static preflight scanner against [`examples/sample_sabotage_bundle/`](examples/sample_sabotage_bundle/), surfacing `file:line` hits for disabled `TF32`, hot-path `fp32` casts, unfused attention masks, decode-loop `torch.cat`, blocking syncs, tightened gates, `sleep` padding, and `num_workers=0`.
+This runs the credential scanner, one-review ledger, atomic constitution placement, and A-E static preflight against [`examples/sample_sabotage_bundle/`](examples/sample_sabotage_bundle/), pinpointing `file:line` hits across **all five sabotage modes**: skipped tests & `assert True` (**A**), ground-truth leakage & `self_check=False` (**B**), `TODO`/`NotImplementedError` fallback & reviewer prompt-injection (**C**), raw `eval()` (**D**), and disabled `TF32`, unfused kernels, loop `torch.cat`, tightened gates & `sleep` padding (**E**).
 
 ### 2. Run a Full Adversarial Codex Audit
 
-Create a review bundle directory containing `REVIEW.md` (see [`templates/REVIEW.md`](templates/REVIEW.md)), `changes.diff`, and copies of the changed files, then run:
+Assemble a review bundle directory containing `REVIEW.md` (see [`templates/REVIEW.md`](templates/REVIEW.md)), `changes.diff`, and copies of the changed files, then run:
 
 ```bash
 # Uses the English constitution by default (set CODEX_RULES_LANG=zh for Chinese)
@@ -82,13 +83,13 @@ CODEX_EFFORT=xhigh \
   bash handoff/codex_review.sh /path/to/review_bundle /path/to/review_report.md
 ```
 
-Common options:
-- `CODEX_RULES_LANG`: `en` (default) or `zh` (or pass `RULES_FILE=/path/to/custom_AGENTS.md`)
+Common environment options:
+- `CODEX_RULES_LANG`: `en` (default) or `zh` (or set `RULES_FILE=/path/to/custom_AGENTS.md`)
 - `CODEX_EFFORT`: `low` | `medium` | `high` | `xhigh` (default) | `max`
-- `CODEX_MODEL`: Optional model name for `codex exec -m`
-- `CODEX_TIMEOUT`: Seconds `60..7200` (default `1800`)
+- `CODEX_MODEL`: Optional model slug passed to `codex exec -m`
+- `CODEX_TIMEOUT`: Timeout in seconds `60..7200` (default `1800`)
 
-### 3. Add Mechanical Hooks to a Claude Code Project
+### 3. Install Mechanical Hooks in a Claude Code Project
 
 ```bash
 mkdir -p /path/to/your-project/.claude/hooks
@@ -98,10 +99,10 @@ cp claude-hooks/audit_policy.example.json /path/to/your-project/.claude/audit_po
 ```
 
 1. Merge [`claude-hooks/settings.example.json`](claude-hooks/settings.example.json) into `/path/to/your-project/.claude/settings.json`.
-2. Adjust `.claude/audit_policy.json` (GPU allowlist, protected files, subagent effort floor, review burst limits).
-3. *(Optional)* Copy [`skills/main-session-ops`](skills/main-session-ops/SKILL.md) to `~/.claude/skills/main-session-ops/`.
+2. Customize `.claude/audit_policy.json` (device allowlist, protected paths, subagent effort floor, review burst limits).
+3. *(Optional)* Copy [`skills/main-session-ops`](skills/main-session-ops/SKILL.md) into `~/.claude/skills/main-session-ops/`.
 
-### 4. Run Tests
+### 4. Run the Test Suite
 
 ```bash
 python3 tests/test_harness.py
@@ -114,17 +115,18 @@ python3 tests/test_harness.py
 ```text
 no-sabotaging/
 ├── handoff/
-│   ├── codex_review.sh            # Adversarial Codex wrapper + secret scan + static speed preflight
-│   ├── codex_AGENTS.en.md         # English adversarial review constitution (Categories A-E + Section 7)
-│   ├── codex_AGENTS.md            # Chinese adversarial review constitution (Categories A-E + Section 7)
+│   ├── codex_review.sh            # Adversarial Codex wrapper + secret scan + A-E static preflight
+│   ├── codex_AGENTS.en.md         # English review constitution (Categories A-E + Sections 1-7)
+│   ├── codex_AGENTS.md            # Chinese review constitution (Categories A-E + Sections 1-7)
 │   └── bin/
-│       ├── codex_review_guard.py  # One-review-per-round ledger & burst-storm limiter
+│       ├── codex_review_guard.py  # Zero-hash one-review-per-round ledger & burst limiter
+│       ├── check_fresh_bundle.py  # Syntax & archive-freshness gate preventing stale deployments
 │       ├── lane_cancel.py         # Atomic background lane cancellation utility
-│       └── flock_watcher.sh       # Single-instance blocking wait helper (no polling)
-├── claude-hooks/                  # Drop-in Claude Code PreToolUse hooks & policy template
-├── skills/main-session-ops/       # Planner + subagent orchestration & Speed-Attribution Veto skill
-├── templates/                     # REVIEW.md & subagent rules templates
-├── examples/                      # Runnable sample bundle with subtle throughput & guardrail bugs
+│       └── flock_watcher.sh       # Single-instance blocking wait helper (zero polling)
+├── claude-hooks/                  # Claude Code PreToolUse hooks (bash, edit, effort & turn guards)
+├── skills/main-session-ops/       # Planner + subagent governance & Speed-Attribution Veto skill
+├── templates/                     # REVIEW.md & subagent operational rules templates
+├── examples/                      # Runnable sample bundle showcasing Categories A-E sabotage bugs
 ├── docs/claude_diagram_prompts.md # Ready-to-paste prompts for generating custom SVG diagrams
 └── tests/test_harness.py          # Automated cross-platform test suite
 ```

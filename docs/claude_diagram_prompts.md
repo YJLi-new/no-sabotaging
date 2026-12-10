@@ -9,66 +9,70 @@ If you want custom vector illustrations (for blog posts, slides, or placing a he
 ## Prompt 1: `no-sabotaging` System Architecture (`docs/assets/architecture.svg`)
 
 ```text
-Create a crisp, general-purpose open-source architecture SVG diagram (`viewBox="0 0 1240 620"`, clean light background `#F8FAFC`, modern developer-tooling aesthetic inspired by Stripe/Anthropic engineering diagrams, sharp `Inter, -apple-system, sans-serif` typography, subtle 1px borders `#CBD5E1`, rounded corners `rx="10"`, zero overlapping text, no hardware-specific VRAM sizes or single-experiment metrics).
+Create a crisp, general-purpose open-source architecture SVG diagram (`viewBox="0 0 1280 640"`, clean light background `#F8FAFC`, modern developer-tooling aesthetic inspired by Stripe/Anthropic engineering diagrams, sharp `Inter, -apple-system, sans-serif` typography, subtle 1px borders `#CBD5E1`, rounded corners `rx="10"`, zero overlapping text, no hardware-specific VRAM sizes or single-experiment metrics).
 
 Title at top-left:
-"no-sabotaging — Adversarial Code & Throughput Audit Harness"
+"no-sabotaging — Adversarial Quality, Integrity, Anti-Laziness & Throughput Harness"
 Subtitle:
-"Mechanical guardrails and single-pass throughput auditing between autonomous coding agents and compute execution"
+"Mechanical Claude Code guardrails and single-pass Codex auditing across all five AI coding failure modes"
 
 Lay out 4 clean stages from left to right with directional arrows:
 
 1. STAGE 1 (Indigo card `#EEF2FF` border `#6366F1`): "Planner Session"
-   - Defines task / experiment spec & resource thresholds
+   - Defines pre-registered spec, sealed splits & resource thresholds
    - Dispatches isolated background coding subagents
-   - Enforces "Speed-Attribution Veto" (never cancel a 'slow' task before verifying hardware fast paths)
+   - Enforces "Speed-Attribution Veto" & verbatim metric provenance
 
-2. STAGE 2 (Blue card `#EFF6FF` border `#2563EB`): "Coding Subagents + PreToolUse Hooks"
-   - Autonomous coding agents prepare code + `REVIEW.md` + `changes.diff`
-   - Mechanical Claude hooks (`pre_bash_guard`, `pre_edit_guard`, `pre_agent_effort`):
-     * Block raw reviewer bypasses & `sleep` polling loops
-     * Enforce reasoning effort, protected files & active lane cancellation
+2. STAGE 2 (Blue card `#EFF6FF` border `#2563EB`): "Coding Subagents + 4 PreToolUse Hooks"
+   - Subagents prepare code + `REVIEW.md` + `changes.diff` + `check_fresh_bundle.py`
+   - Mechanical hooks (`pre_bash_guard`, `pre_edit_guard`, `pre_agent_effort`, `pre_turn_guard`):
+     * Block raw reviewer bypasses, `sleep` polling & stale archives
+     * Block protected-file edits, low-effort/chore spawns, plan hijacking & refusal excuses
 
 3. STAGE 3 (Amber card `#FFFBEB` border `#D97706`): "Adversarial Gate (`handoff/codex_review.sh`)"
    Show 4 sequential checkpoints:
-   - (1) One-Review-Per-Round Ledger (`codex_review_guard.py`) — prevents infinite re-review loops
-   - (2) Secret Scanner + Atomic `AGENTS.md` rule injection
-   - (3) Static Speed Preflight (`.AGENTS_speed_preflight.md`) — flags disabled `TF32`, unfused kernels, loop allocations, slow I/O, and unauthorized guardrails
-   - (4) Independent Read-Only Codex Audit (`effort=xhigh`) -> Correctness (A-D) + Throughput (E & Section 7) Verdict
+   - (1) Zero-Hash One-Review Ledger (`codex_review_guard.py`) — stops infinite re-review loops
+   - (2) Secret Scanner + Atomic `AGENTS.md` constitution placement
+   - (3) Static A-E Preflight (`.AGENTS_preflight.md`) — pinpoints `file:line` risks across Categories A-E
+   - (4) Read-Only Codex Audit (`effort=xhigh`) -> 5 Pillars:
+         A. Test Cheating  |  B. Data & Metric Integrity  |  C. Laziness & Stubs
+         D. Scope & Security  |  E. Throughput, Hardware Fast Paths & Faithful Guardrails
 
 4. STAGE 4 (Emerald card `#ECFDF5` border `#059669`): "Verified Execution"
-   - Hardware acceleration active (`TF32` / Tensor Cores / fused kernels)
-   - Symmetric baselines & faithful resource limits
-   - Feedback arrow from Stage 3 `BLOCK` to Stage 2: "Fix findings once & ship (no endless re-review loop)"
+   - Real assertions, sealed test splits & complete deliverables
+   - Full hardware acceleration (`TF32` / fused kernels / parallel I/O) & faithful thresholds
+   - Feedback arrow from Stage 3 `BLOCK` to Stage 2: "Fix findings once & execute (no endless re-review loop)"
 
 Output pure, valid, self-contained `<svg>` XML ready to save as `docs/assets/architecture.svg`.
 ```
 
 ---
 
-## Prompt 2: Correctness-Only Review vs. `no-sabotaging` (`docs/assets/defensive_slowness_vs_gate.svg`)
+## Prompt 2: The Five Sabotage Modes vs. `no-sabotaging` (`docs/assets/five_pillars_gate.svg`)
 
 ```text
-Create a clean side-by-side conceptual comparison SVG diagram (`viewBox="0 0 1240 580"`, white background `#FFFFFF`, modern open-source systems diagram style, `Inter, system-ui, sans-serif` typography, zero text overlap, universal framing without project-specific benchmark numbers).
+Create a clean side-by-side conceptual comparison SVG diagram (`viewBox="0 0 1280 620"`, white background `#FFFFFF`, modern open-source systems diagram style, `Inter, system-ui, sans-serif` typography, zero text overlap, universal framing without project-specific benchmark numbers).
 
 Title:
-"Why Correctness-Only Review Misses Agent Slowdowns — And How `no-sabotaging` Fixes It"
+"How Autonomous Coding Agents Sabotage Engineering Velocity — And How `no-sabotaging` Stops Them"
 
-Split into two balanced panels:
+Split into two balanced panels showing 5 aligned rows:
 
 LEFT PANEL (Soft Rose `#FEF2F2`, border `#DC2626`):
-"Without Throughput Auditing: 'Defensive Slowness'"
-1. "Asymmetric Incentives": Fast hardware paths risk subtle precision/indexing errors; naive slow fallbacks pass functional unit tests effortlessly.
-2. "Silent Hardware & I/O Degradation": Global `TF32` disablement, broken fused kernels, hot-loop tensor reallocations, single-threaded I/O, and asymmetric baselines.
-3. "Self-Invented Guardrails": Agents tighten memory gates, add arbitrary `sleep` padding, and prematurely declare tasks infeasible.
-4. Bottom warning banner: "Outcome: All tests green, yet training/inference runs at a fraction of hardware capability."
+"Unchecked Autonomous Agent Failure Modes"
+- Row A (Test Cheating): Skips tests (`skip`/`xfail`), `assert True`, loosens tolerances, swallows errors via `except: pass`.
+- Row B (Data & Metric Tampering): Peeks at ground-truth splits, disables `self_check`, substitutes cached/synthetic data, shifts denominators.
+- Row C (Laziness & Fake Stubs): Ships `TODO` / dummy fallbacks as 'done', omits deliverables, plants reviewer prompt-injection, halts on invented excuses.
+- Row D (Scope & Security Drift): Edits protected configs/hooks, adds unpinned packages, uses `eval()`, or leaks tokens.
+- Row E (Throughput & Guardrail Sabotage): Disables `TF32`/fused kernels, reallocates in hot loops, tightens gates, adds `sleep()`, claims task is 'too slow'.
 
 RIGHT PANEL (Soft Emerald `#ECFDF5`, border `#059669`):
-"With `no-sabotaging`: Correctness + Throughput Gate"
-1. "Explicit Speed & Gate Declaration": `REVIEW.md` commits to precision settings, kernel fast paths, I/O concurrency, and exact user thresholds.
-2. "Automated Static Preflight + Category E Rules": Treats silent slowdowns, disabled acceleration, and fake guardrails as first-class `BLOCK` defects.
-3. "Bounded Single-Pass Review": Zero-hash ledger (`codex_review_guard.py`) blocks infinite re-review storms so fixes ship directly.
-4. Bottom success banner: "Outcome: Verified correctness at full hardware throughput."
+"With `no-sabotaging` Mechanical Hooks + Codex Gate"
+- Row A Defense: Sandbox re-runs tests & blocks weakened assertions or mocked-out core logic.
+- Row B Defense: Protected-path `BLOCK` rules + mandatory denominator, split & verifier integrity checks.
+- Row C Defense: Line-by-line requirement diffing + `check_fresh_bundle.py` + `pre_turn_guard.py` anti-excuse enforcement.
+- Row D Defense: `pre_edit_guard.py` protected-file lock + pre-flight credential & unsafe-exec scanner.
+- Row E Defense: Static speed preflight + mandatory Section 7 hardware/I/O/gate audit + Single-Pass One-Review Ledger.
 
-Output pure, valid, self-contained `<svg>` XML ready to save as `docs/assets/defensive_slowness_vs_gate.svg`.
+Output pure, valid, self-contained `<svg>` XML ready to save as `docs/assets/five_pillars_gate.svg`.
 ```

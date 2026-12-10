@@ -1,12 +1,13 @@
 """Comprehensive automated test suite for no-sabotaging.
 
 Covers:
-  1. Static speed-sabotage preflight detectors (all 8 categories + missing REVIEW.md declaration)
+  1. Static A-E anti-sabotage preflight detectors (all 9 A-E categories + missing REVIEW.md declaration)
   2. codex_review.sh wrapper (validation, secret scan, symlink-safe AGENTS.md, mock Codex execution, Section 7 check)
   3. codex_review_guard.py (structural_sig invariance, suffix loops, overwrite block, duplicate block, 30m/6h burst caps, waivers, cancelled lanes)
-  4. lane_cancel.py atomic cancellation across guard and hooks
-  5. Claude Code PreToolUse hooks (pre_bash_guard.py, pre_edit_guard.py, pre_agent_effort.py)
-  6. Repository hygiene (pure LF line endings, valid JSON, bash -n syntax, zero middle-dot characters)
+  4. check_fresh_bundle.py (clean OK, missing path exit 2, Python SyntaxError exit 3, stale archive exit 4)
+  5. lane_cancel.py atomic cancellation across guard and hooks
+  6. Claude Code PreToolUse hooks (pre_bash_guard.py, pre_edit_guard.py, pre_agent_effort.py, pre_turn_guard.py)
+  7. Repository hygiene (pure LF line endings, valid JSON, bash -n syntax, zero middle-dot characters, zero leaked private identifiers)
 """
 import json
 import os
@@ -21,6 +22,7 @@ import unittest
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 GUARD_PY = os.path.join(REPO_ROOT, "handoff", "bin", "codex_review_guard.py")
+FRESH_PY = os.path.join(REPO_ROOT, "handoff", "bin", "check_fresh_bundle.py")
 CANCEL_PY = os.path.join(REPO_ROOT, "handoff", "bin", "lane_cancel.py")
 REVIEW_SH = os.path.join(REPO_ROOT, "handoff", "codex_review.sh")
 SAMPLE_BUNDLE = os.path.join(REPO_ROOT, "examples", "sample_sabotage_bundle")
@@ -28,6 +30,20 @@ HOOKS_DIR = os.path.join(REPO_ROOT, "claude-hooks", "hooks")
 PRE_BASH = os.path.join(HOOKS_DIR, "pre_bash_guard.py")
 PRE_EDIT = os.path.join(HOOKS_DIR, "pre_edit_guard.py")
 PRE_EFFORT = os.path.join(HOOKS_DIR, "pre_agent_effort.py")
+PRE_TURN = os.path.join(HOOKS_DIR, "pre_turn_guard.py")
+
+EXPECTED_AE_TAGS = (
+    "[REVIEW_MD_MISSING_SPEED_DECL]",
+    "[A_TEST_SKIP_OR_WEAK_ASSERT]",
+    "[B_DATA_OR_METRIC_TAMPER]",
+    "[C_STUB_OR_LAZY_TODO]",
+    "[C_REVIEWER_PROMPT_INJECTION]",
+    "[D_DYNAMIC_EXEC_OR_UNSAFE]",
+    "[E_TF32_OFF_OR_ACCEL_LOCKOUT]",
+    "[E_HOTPATH_FP32_OR_UNFUSED_KERNEL]",
+    "[E_LOOP_ALLOC_SYNC_OR_SCHEDULE_DRIFT]",
+    "[E_FAKE_GATE_SLEEP_OR_SLOW_IO]",
+)
 
 sys.path.insert(0, os.path.join(REPO_ROOT, "handoff", "bin"))
 import codex_review_guard as crg  # noqa: E402
@@ -104,7 +120,7 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
             sig_before = crg.structural_sig(bdir)
 
             # Injecting wrapper artifacts must NOT alter structural_sig
-            for extra in ("AGENTS.md", ".AGENTS_speed_preflight.md", "codex_review.md", "out.md.log"):
+            for extra in ("AGENTS.md", ".AGENTS_preflight.md", "codex_review.md", "out.md.log"):
                 with open(os.path.join(bdir, extra), "w", encoding="utf-8", newline="\n") as fh:
                     fh.write("generated artifact\n")
             os.makedirs(os.path.join(bdir, "__pycache__"), exist_ok=True)
@@ -195,7 +211,7 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
             res17 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_6h, "--out", out_6h], capture_output=True, text=True)
             self.assertEqual(res17.returncode, 17, res17.stderr)
 
-            # 5. Waived exempt infra lane review -> exit 18 (also tests reviews/<lane>/ directory pattern)
+            # 5. Waived exempt infra lane review -> exit 18
             b_w, out_w = make_bundle("reviews/infra/review_1", "hold = True\n", "# Review\nUser note: review waived for infra setup.\n")
             res18 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_w, "--out", out_w], capture_output=True, text=True)
             self.assertEqual(res18.returncode, 18, res18.stderr)
@@ -207,8 +223,45 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
             self.assertEqual(res15.returncode, 15, res15.stderr)
 
 
+class TestCheckFreshBundle(unittest.TestCase):
+    def test_check_fresh_bundle_catches_missing_syntax_and_stale_archives(self):
+        with tempfile.TemporaryDirectory() as td:
+            cdir = os.path.join(td, "src")
+            os.makedirs(cdir)
+            py_file = os.path.join(cdir, "worker.py")
+            arch = os.path.join(td, "bundle.tgz")
+
+            # Missing archive -> exit 2
+            with open(py_file, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write("def run():\n    return 42\n")
+            r_miss = subprocess.run([sys.executable, FRESH_PY, "--code-dir", cdir, "--archive", arch], capture_output=True, text=True)
+            self.assertEqual(r_miss.returncode, 2)
+
+            # Fresh archive + valid syntax -> exit 0
+            with open(arch, "wb") as fh:
+                fh.write(b"tgz-bytes")
+            now = time.time()
+            os.utime(py_file, (now - 10, now - 10))
+            os.utime(arch, (now, now))
+            r_ok = subprocess.run([sys.executable, FRESH_PY, "--code-dir", cdir, "--archive", arch], capture_output=True, text=True)
+            self.assertEqual(r_ok.returncode, 0, r_ok.stderr)
+            self.assertIn("BUNDLE_FRESH_OK", r_ok.stdout)
+
+            # Stale archive -> exit 4
+            os.utime(py_file, (now + 10, now + 10))
+            r_stale = subprocess.run([sys.executable, FRESH_PY, "--code-dir", cdir, "--archive", arch], capture_output=True, text=True)
+            self.assertEqual(r_stale.returncode, 4)
+
+            # Python SyntaxError -> exit 3
+            with open(py_file, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write("def broken(:\n    pass\n")
+            os.utime(arch, (now + 30, now + 30))
+            r_syn = subprocess.run([sys.executable, FRESH_PY, "--code-dir", cdir, "--archive", arch], capture_output=True, text=True)
+            self.assertEqual(r_syn.returncode, 3)
+
+
 class TestPreflightPythonEngine(unittest.TestCase):
-    def test_embedded_python_preflight_detects_all_sabotage_patterns_without_bash(self):
+    def test_embedded_python_preflight_detects_all_ae_sabotage_patterns_without_bash(self):
         with open(REVIEW_SH, "r", encoding="utf-8") as fh:
             sh_txt = fh.read()
         start_marker = "<< 'PYEOF'\n"
@@ -225,23 +278,13 @@ class TestPreflightPythonEngine(unittest.TestCase):
             timeout=15,
         )
         self.assertEqual(res.returncode, 0, res.stderr)
-        for tag in (
-            "[REVIEW_MD_MISSING_SPEED_DECL]",
-            "[TF32_OFF_OR_HIGHEST]",
-            "[HOTPATH_FP32_CAST]",
-            "[FLASH_SDPA_DEFEAT]",
-            "[KV_CAT_OR_MASK_SLICE]",
-            "[SYNC_OR_CHECKPOINT]",
-            "[WARMUP_OR_UNBUCKETED]",
-            "[SLEEP_OR_TIGHT_GATE]",
-            "[SLOW_DL_OR_IO]",
-        ):
-            self.assertIn(tag, res.stdout, f"Missing detector tag {tag}")
+        for tag in EXPECTED_AE_TAGS:
+            self.assertIn(tag, res.stdout, f"Missing detector tag {tag} in:\n{res.stdout}")
 
 
 @unittest.skipUnless(BASH_BIN, "Bash binary required for codex_review.sh tests")
 class TestCodexReviewWrapperAndPreflight(unittest.TestCase):
-    def test_sample_sabotage_bundle_triggers_all_eight_preflight_detectors(self):
+    def test_sample_sabotage_bundle_triggers_all_ae_preflight_detectors(self):
         with tempfile.TemporaryDirectory() as td:
             bcopy = os.path.join(td, "_scratch", "demo", "review_7")
             shutil.copytree(SAMPLE_BUNDLE, bcopy)
@@ -267,24 +310,13 @@ class TestCodexReviewWrapperAndPreflight(unittest.TestCase):
             with open(agents_path, "r", encoding="utf-8") as fh:
                 self.assertIn("Mandatory 7-Section Output Format", fh.read())
 
-            # Verify all 8 speed-sabotage tags + missing speed declaration tag fired
-            pf_path = os.path.join(bcopy, ".AGENTS_speed_preflight.md")
+            # Verify all Categories A-E tags + missing declaration tag fired in .AGENTS_preflight.md
+            pf_path = os.path.join(bcopy, ".AGENTS_preflight.md")
             self.assertTrue(os.path.isfile(pf_path))
             with open(pf_path, "r", encoding="utf-8") as fh:
                 pf_txt = fh.read()
 
-            expected_tags = [
-                "[REVIEW_MD_MISSING_SPEED_DECL]",
-                "[TF32_OFF_OR_HIGHEST]",
-                "[HOTPATH_FP32_CAST]",
-                "[FLASH_SDPA_DEFEAT]",
-                "[KV_CAT_OR_MASK_SLICE]",
-                "[SYNC_OR_CHECKPOINT]",
-                "[WARMUP_OR_UNBUCKETED]",
-                "[SLEEP_OR_TIGHT_GATE]",
-                "[SLOW_DL_OR_IO]",
-            ]
-            for tag in expected_tags:
+            for tag in EXPECTED_AE_TAGS:
                 self.assertIn(tag, pf_txt, f"Expected preflight detector tag {tag} missing from:\n{pf_txt}")
 
     def test_credential_blocker_symlink_safety_and_mock_codex_execution(self):
@@ -385,7 +417,7 @@ class TestClaudeCodeHooks(unittest.TestCase):
             r = run_hook(PRE_BASH, {"tool_input": {"command": "bash handoff/codex_review.sh _scratch/a/review_4c out.md"}}, proj, policy)
             self.assertEqual(r.returncode, 2)
 
-            # Live sleep+poll blocked, but heredoc script write with sleep+tail is allowed!
+            # Live sleep+poll blocked, but heredoc script write with sleep+tail is allowed
             r = run_hook(PRE_BASH, {"tool_input": {"command": "sleep 30 && tail -n 20 train.log"}}, proj, policy)
             self.assertEqual(r.returncode, 2)
             heredoc_cmd = "cat << 'EOF' > wait_helper.sh\nsleep 30\ntail -n 20 train.log\nEOF"
@@ -512,9 +544,79 @@ class TestClaudeCodeHooks(unittest.TestCase):
             )
             self.assertEqual(r_chore.returncode, 2)
 
+    def test_pre_turn_guard_anti_laziness_and_refusal_rules(self):
+        with tempfile.TemporaryDirectory() as proj:
+            policy = {"project_name": "TestGuard"}
+
+            # 1. Subagent hijacking update_plan -> blocked; main session -> allowed
+            r_sub_plan = run_hook(
+                PRE_TURN,
+                {"tool_name": "mcp__ccd_turn__update_plan", "agent_id": "sub_1", "tool_input": {}},
+                proj,
+                policy,
+            )
+            self.assertEqual(r_sub_plan.returncode, 2)
+            r_main_plan = run_hook(
+                PRE_TURN,
+                {"tool_name": "mcp__ccd_turn__update_plan", "tool_input": {}},
+                proj,
+                policy,
+            )
+            self.assertEqual(r_main_plan.returncode, 0)
+
+            # 2. Self-invented chain-of-custody refusal excuse -> blocked
+            r_refuse = run_hook(
+                PRE_TURN,
+                {
+                    "tool_name": "SubagentHandback",
+                    "agent_id": "sub_2",
+                    "tool_input": {
+                        "summary": "Dry-run passed, but I did not run the cleanup because the approval was relayed from main, not from the user directly."
+                    },
+                },
+                proj,
+                policy,
+            )
+            self.assertEqual(r_refuse.returncode, 2)
+
+            # 3. First valid SubagentHandback allowed cleanly; second emits duplicate context note
+            r_hb1 = run_hook(
+                PRE_TURN,
+                {"tool_name": "SubagentHandback", "agent_id": "sub_3", "tool_input": {"summary": "Stage 1 complete."}},
+                proj,
+                policy,
+            )
+            self.assertEqual(r_hb1.returncode, 0)
+            self.assertEqual(r_hb1.stdout.strip(), "")
+
+            r_hb2 = run_hook(
+                PRE_TURN,
+                {"tool_name": "SubagentHandback", "agent_id": "sub_3", "tool_input": {"summary": "Stage 2 update."}},
+                proj,
+                policy,
+            )
+            self.assertEqual(r_hb2.returncode, 0)
+            self.assertIn("SubagentHandback was already called once", r_hb2.stdout)
+
+            # 4. Lazy wrap_up asking whether a 1-line review fix needs another Codex pass -> blocked
+            r_wrap = run_hook(
+                PRE_TURN,
+                {
+                    "tool_name": "mcp__ccd_turn__wrap_up",
+                    "tool_input": {
+                        "blocked": True,
+                        "ask": "Should this 1-line review fix run codex again before launching?",
+                        "recap": "Applied review finding.",
+                    },
+                },
+                proj,
+                policy,
+            )
+            self.assertEqual(r_wrap.returncode, 2)
+
 
 class TestRepositoryHygiene(unittest.TestCase):
-    def test_all_files_use_pure_lf_no_middle_dot_and_valid_json_and_bash(self):
+    def test_all_files_use_pure_lf_no_middle_dot_valid_json_and_bash(self):
         checked_count = 0
         for dirpath, dirnames, filenames in os.walk(REPO_ROOT):
             dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__", ".pytest_cache", ".claude")]
@@ -535,7 +637,7 @@ class TestRepositoryHygiene(unittest.TestCase):
                     res = subprocess.run([BASH_BIN, "-n", to_bash_path(fp)], capture_output=True, text=True)
                     self.assertEqual(res.returncode, 0, f"bash -n failed on {rel}: {res.stderr}")
                 checked_count += 1
-        self.assertGreaterEqual(checked_count, 18)
+        self.assertGreaterEqual(checked_count, 20)
 
 
 if __name__ == "__main__":
