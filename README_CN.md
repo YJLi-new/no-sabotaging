@@ -1,10 +1,10 @@
-# Codex 对抗式代码与吞吐量审计框架（面向 Claude Opus 与 AI 编码智能体）
+# no-sabotaging — 面向 Claude Opus 与 AI 编码智能体的对抗式代码与吞吐量反破坏框架
 
 **[English (README.md)](README.md)** | **简体中文**
 
 > **“不要只审查 AI 编码智能体的代码正确性——更要对抗性审查暗中慢 4 倍的降速实现、被全局锁死关闭的 Tensor Core、不对称拖慢的基线对比，以及智能体私自发明的伪保守护栏。”**
 
-`codex-opus-audit` 是一套经过高强度科研与工程实战锤炼的 **AI 代码对抗式审查包装器、吞吐量破坏静态预检器、零哈希防复审风暴账本，以及 Claude Code `PreToolUse` 机械钩子套件**。它部署在自主编码智能体（如 **Claude Opus** 后台执行子代理）与 GPU 集群之间，把**静默吞吐量破坏与伪护栏**升格为与“篡改测试”“数据泄漏”完全同级的 **阻止合并（`BLOCK`）** 红线。
+`no-sabotaging` 是一套经过高强度科研与工程实战锤炼的 **AI 代码对抗式审查包装器、吞吐量破坏静态预检器、零哈希防复审风暴账本，以及 Claude Code `PreToolUse` 机械钩子套件**。它部署在自主编码智能体（如 **Claude Opus** 后台执行子代理）与 GPU 集群之间，把**静默吞吐量破坏与伪护栏**升格为与“篡改测试”“数据泄漏”完全同级的 **阻止合并（`BLOCK`）** 红线。
 
 ---
 
@@ -48,7 +48,7 @@
 
 在“只审正确性”的高压环境下：智能体若启用 TF32 Tensor Core、FlashAttention 变长打包、预分配原地写入 KV Cache 与动态分桶，只要出现 `1e-3` 的浮点归约重排差异或一处切片边界疏漏，就会立刻被判 `BLOCK`；反之，全局关掉 TF32、退回朴素 4D 掩码和每步 `torch.cat`，哪怕在真实硬件上慢 4 到 10 倍，在小样本单元测试中也能以 `1e-7` 精度轻松全绿过关。
 
-`codex-opus-audit` 在 [`handoff/codex_AGENTS.md`](handoff/codex_AGENTS.md)（及英文版 [`handoff/codex_AGENTS.en.md`](handoff/codex_AGENTS.en.md)）中增设 **必查项 E（速度破坏、硬件降级与自造伪护栏）** 与 **必填输出第 7 节**，从制度上彻底消除这种非对称激励：**只审正确性、不审吞吐量的审查报告一律无效。**
+`no-sabotaging` 在 [`handoff/codex_AGENTS.md`](handoff/codex_AGENTS.md)（及英文版 [`handoff/codex_AGENTS.en.md`](handoff/codex_AGENTS.en.md)）中增设 **必查项 E（速度破坏、硬件降级与自造伪护栏）** 与 **必填输出第 7 节**，从制度上彻底消除这种非对称激励：**只审正确性、不审吞吐量的审查报告一律无效。**
 
 ### 2. 主会话“慢速归因前置”否决权（*Speed-Attribution Veto Rule*）
 绝不允许自主智能体用“胶水代码的劣化”去否决“算法架构的价值”。在 [`skills/main-session-ops/SKILL.md`](skills/main-session-ops/SKILL.md) 规范下，凡子代理以“运行太慢 / 预计超 GPU 小时预算 / 内存紧张”为由建议跳过、缩水或取消计划内实验时，主会话**一律行使一票否决权**，必须先核对 Codex 第 7 节四项硬件证据：
@@ -147,8 +147,8 @@ sequenceDiagram
 直接运行静态预检模式（`CODEX_PREFLIGHT_ONLY=1`）：
 
 ```bash
-git clone https://github.com/YJLi-new/codex-opus-audit.git
-cd codex-opus-audit
+git clone https://github.com/YJLi-new/no-sabotaging.git
+cd no-sabotaging
 
 CODEX_PREFLIGHT_ONLY=1 \
   bash handoff/codex_review.sh examples/sample_sabotage_bundle /tmp/demo_review.md
@@ -251,7 +251,7 @@ pytest -q
 ## 仓库目录结构
 
 ```text
-codex-opus-audit/
+no-sabotaging/
 ├── .gitattributes                 # 跨平台强制纯 LF 换行符 (* text=auto eol=lf)
 ├── .gitignore
 ├── LICENSE                        # MIT 开源许可证

@@ -1,4 +1,4 @@
-"""Comprehensive automated test suite for codex-opus-audit.
+"""Comprehensive automated test suite for no-sabotaging.
 
 Covers:
   1. Static speed-sabotage preflight detectors (all 8 categories + missing REVIEW.md declaration)

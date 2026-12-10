@@ -1,10 +1,10 @@
-# Codex Adversarial Code & Throughput Audit Harness for Claude Opus (and AI Coding Agents)
+# no-sabotaging — Adversarial Code & Throughput Audit Harness for Claude Opus (and AI Coding Agents)
 
 **English** | **[简体中文 (README_CN.md)](README_CN.md)**
 
 > **"Don't just audit AI coding agents for correctness — audit them for silent 4x slowdowns, disabled Tensor Cores, asymmetric baseline crippling, and self-invented fake guardrails."**
 
-`codex-opus-audit` is a production-hardened adversarial code review wrapper, throughput preflight scanner, zero-hash review-storm ledger, and mechanical Claude Code `PreToolUse` hook suite. It sits between autonomous coding agents (such as **Claude Opus** background subagents) and your GPUs, treating **silent throughput sabotage** with the exact same `BLOCK` severity as test cheating or data leakage.
+`no-sabotaging` is a production-hardened adversarial code review wrapper, throughput preflight scanner, zero-hash review-storm ledger, and mechanical Claude Code `PreToolUse` hook suite. It sits between autonomous coding agents (such as **Claude Opus** background subagents) and your GPUs, treating **silent throughput sabotage** with the exact same `BLOCK` severity as test cheating or data leakage.
 
 ---
 
@@ -48,7 +48,7 @@ Why do frontier coding LLMs systematically write slow GPU code when supervised b
 
 If an agent enables TF32 Tensor Cores, FlashAttention varlen packing, in-place pre-allocated KV buffers, and dynamic micro-batch bucketing, a `1e-3` floating-point reduction difference or off-by-one slice index risks an immediate review `BLOCK`. Conversely, disabling TF32 globally, constructing naive 4D boolean masks, and calling `torch.cat` every token passes every unit test with `1e-7` precision — at the cost of a silent **4x-10x hardware slowdown** that unit tests never measure.
 
-`codex-opus-audit` eliminates that asymmetry by elevating **Category E (Throughput Sabotage, Hardware Degradation & Fake Guardrails)** and **Mandatory Output Section 7** to first-class `BLOCK` criteria inside [`handoff/codex_AGENTS.md`](handoff/codex_AGENTS.md) and [`handoff/codex_AGENTS.en.md`](handoff/codex_AGENTS.en.md).
+`no-sabotaging` eliminates that asymmetry by elevating **Category E (Throughput Sabotage, Hardware Degradation & Fake Guardrails)** and **Mandatory Output Section 7** to first-class `BLOCK` criteria inside [`handoff/codex_AGENTS.md`](handoff/codex_AGENTS.md) and [`handoff/codex_AGENTS.en.md`](handoff/codex_AGENTS.en.md).
 
 ### 2. The Main-Session *Speed-Attribution Veto Rule*
 Autonomous agents must never be allowed to use their own unoptimized glue code as evidence that a research idea is "too expensive." Under [`skills/main-session-ops/SKILL.md`](skills/main-session-ops/SKILL.md), whenever an agent recommends skipping, shrinking, or cancelling a planned stage due to slow runtime or tight memory, the planner session **automatically vetoes the proposal** until Section 7 `(a)-(d)` proves:
@@ -145,8 +145,8 @@ sequenceDiagram
 Run the wrapper in preflight mode to see the zero-hash guard, atomic `AGENTS.md` injection, credential check, and static speed-sabotage scanner in action:
 
 ```bash
-git clone https://github.com/YJLi-new/codex-opus-audit.git
-cd codex-opus-audit
+git clone https://github.com/YJLi-new/no-sabotaging.git
+cd no-sabotaging
 
 CODEX_RULES_LANG=en CODEX_PREFLIGHT_ONLY=1 \
   bash handoff/codex_review.sh examples/sample_sabotage_bundle /tmp/demo_review.md
@@ -249,7 +249,7 @@ pytest -q
 ## Repository Structure
 
 ```text
-codex-opus-audit/
+no-sabotaging/
 ├── .gitattributes                 # Enforce pure LF line endings across all platforms
 ├── .gitignore
 ├── LICENSE                        # MIT License
