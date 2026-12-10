@@ -1,78 +1,63 @@
-# Ready-to-Paste Claude Diagram Prompts (`docs/assets/*.svg`)
+# Ready-to-Paste Claude SVG Prompts (`docs/assets/*.svg`)
 
-`README.md` and `README_CN.md` include built-in **Mermaid diagrams** that render natively on GitHub.
-
-If you want custom vector illustrations (for blog posts, slides, or placing a hero banner at the top of `README.md`), paste either prompt below into **Claude (with Artifacts enabled)** and save the generated `.svg` under `docs/assets/`.
+Minimalist, high-whitespace promotional visuals designed for the GitHub README hero banner, Open Graph social preview, and launch posts. Paste either prompt directly into **Claude (with Artifacts enabled)** and save the generated `.svg` under `docs/assets/`.
 
 ---
 
-## Prompt 1: `no-sabotaging` System Architecture (`docs/assets/architecture.svg`)
+## Prompt 1: GitHub Hero Banner & Social Card (`docs/assets/hero.svg`)
 
 ```text
-Create a crisp, general-purpose open-source architecture SVG diagram (`viewBox="0 0 1280 640"`, clean light background `#F8FAFC`, modern developer-tooling aesthetic inspired by Stripe/Anthropic engineering diagrams, sharp `Inter, -apple-system, sans-serif` typography, subtle 1px borders `#CBD5E1`, rounded corners `rx="10"`, zero overlapping text, no hardware-specific VRAM sizes or single-experiment metrics).
+Design a sleek, minimalist open-source GitHub hero banner as a pure self-contained SVG (`viewBox="0 0 1280 640"`), inspired by Linear, Vercel, and Stripe developer-tool launch graphics.
 
-Title at top-left:
-"no-sabotaging — Adversarial Quality, Integrity, Anti-Laziness & Throughput Harness"
-Subtitle:
-"Mechanical Claude Code guardrails and single-pass Codex auditing across all five AI coding failure modes"
+Visual Direction:
+- Deep obsidian-slate canvas (`#090D16` radial gradient to `#111827`) with a very faint dot-grid pattern (`opacity="0.14"`) and subtle soft ambient glows (cool indigo on left, warm amber center, emerald on right).
+- Generous negative space (at least 40% open breathing room). Crisp `Inter, -apple-system, BlinkMacSystemFont, sans-serif` typography. Zero clutter, zero long sentences, zero filenames, zero overlapping elements.
 
-Lay out 4 clean stages from left to right with directional arrows:
+Top Header (centered):
+- Small uppercase pill badge with subtle border: `CROSS-MODEL ADVERSARIAL HARNESS`
+- Large bold hero title (`64px`, white `#F8FAFC`, tight letter-spacing): `no-sabotaging`
+- One clean subtitle (`22px`, muted slate `#94A3B8`): `Don't let your coding agent grade its own homework.`
 
-1. STAGE 1 (Indigo card `#EEF2FF` border `#6366F1`): "Planner Session"
-   - Defines pre-registered spec, sealed splits & resource thresholds
-   - Dispatches isolated background coding subagents
-   - Enforces "Speed-Attribution Veto" & verbatim metric provenance
+Centerpiece Graphic (a sleek horizontal 3-node pipeline with subtle glassmorphic cards `rx="16"`, 1px translucent borders, minimalist geometric vector icons, and glowing directional connectors):
+1. Left Node (Indigo accent `#818CF8`): Minimal terminal icon + bold title `Coding Agent` + short caption `Claude Code / Opus`
+2. Center Focal Node (Elevated slightly with warm amber shield glow `#F59E0B`): Crisp shield-radar icon + bold title `Adversarial Gate` + short caption `Codex + Mechanical Hooks`
+3. Right Node (Emerald accent `#34D399`): Crisp checkmark-bolt icon + bold title `Verified Run` + short caption `Honest, Fast, Complete`
 
-2. STAGE 2 (Blue card `#EFF6FF` border `#2563EB`): "Coding Subagents + 4 PreToolUse Hooks"
-   - Subagents prepare code + `REVIEW.md` + `changes.diff` + `check_fresh_bundle.py`
-   - Mechanical hooks (`pre_bash_guard`, `pre_edit_guard`, `pre_agent_effort`, `pre_turn_guard`):
-     * Block raw reviewer bypasses, `sleep` polling & stale archives
-     * Block protected-file edits, low-effort/chore spawns, plan hijacking & refusal excuses
+Bottom Strip (5 clean, minimal pill tags evenly spaced on a single row, `13px`, subtle dark fill `#1E293B` with crisp borders):
+`Test Integrity`   `Data & Metrics`   `Anti-Laziness`   `Security`   `Full Speed`
 
-3. STAGE 3 (Amber card `#FFFBEB` border `#D97706`): "Adversarial Gate (`handoff/codex_review.sh`)"
-   Show 4 sequential checkpoints:
-   - (1) Zero-Hash One-Review Ledger (`codex_review_guard.py`) — stops infinite re-review loops
-   - (2) Secret Scanner + Atomic `AGENTS.md` constitution placement
-   - (3) Static A-E Preflight (`.AGENTS_preflight.md`) — pinpoints `file:line` risks across Categories A-E
-   - (4) Read-Only Codex Audit (`effort=xhigh`) -> 5 Pillars:
-         A. Test Cheating  |  B. Data & Metric Integrity  |  C. Laziness & Stubs
-         D. Scope & Security  |  E. Throughput, Hardware Fast Paths & Faithful Guardrails
-
-4. STAGE 4 (Emerald card `#ECFDF5` border `#059669`): "Verified Execution"
-   - Real assertions, sealed test splits & complete deliverables
-   - Full hardware acceleration (`TF32` / fused kernels / parallel I/O) & faithful thresholds
-   - Feedback arrow from Stage 3 `BLOCK` to Stage 2: "Fix findings once & execute (no endless re-review loop)"
-
-Output pure, valid, self-contained `<svg>` XML ready to save as `docs/assets/architecture.svg`.
+Output only clean, valid, standalone `<svg>` XML ready to save as `docs/assets/hero.svg`.
 ```
 
 ---
 
-## Prompt 2: The Five Sabotage Modes vs. `no-sabotaging` (`docs/assets/five_pillars_gate.svg`)
+## Prompt 2: Minimalist "Before vs. After" Promo Card (`docs/assets/promo_compare.svg`)
 
 ```text
-Create a clean side-by-side conceptual comparison SVG diagram (`viewBox="0 0 1280 620"`, white background `#FFFFFF`, modern open-source systems diagram style, `Inter, system-ui, sans-serif` typography, zero text overlap, universal framing without project-specific benchmark numbers).
+Design an ultra-clean, high-whitespace promotional comparison graphic as a pure self-contained SVG (`viewBox="0 0 1200 540"`), styled like an Apple / Linear / Stripe editorial product graphic for a README or X announcement post.
 
-Title:
-"How Autonomous Coding Agents Sabotage Engineering Velocity — And How `no-sabotaging` Stops Them"
+Visual Direction:
+- Crisp light canvas (`#F8FAFC`) with two symmetrical floating cards (`#FFFFFF`, subtle drop shadow, `rx="20"`, hairline borders).
+- Generous margins and breathing room. Keep text ultra-short (2 to 4 words per label). No technical filenames, no bullet paragraphs, no clutter, zero text overlap.
 
-Split into two balanced panels showing 5 aligned rows:
+Top Title (centered, `32px` bold `#0F172A`):
+`Stop Silent AI Sabotage Before It Runs.`
 
-LEFT PANEL (Soft Rose `#FEF2F2`, border `#DC2626`):
-"Unchecked Autonomous Agent Failure Modes"
-- Row A (Test Cheating): Skips tests (`skip`/`xfail`), `assert True`, loosens tolerances, swallows errors via `except: pass`.
-- Row B (Data & Metric Tampering): Peeks at ground-truth splits, disables `self_check`, substitutes cached/synthetic data, shifts denominators.
-- Row C (Laziness & Fake Stubs): Ships `TODO` / dummy fallbacks as 'done', omits deliverables, plants reviewer prompt-injection, halts on invented excuses.
-- Row D (Scope & Security Drift): Edits protected configs/hooks, adds unpinned packages, uses `eval()`, or leaks tokens.
-- Row E (Throughput & Guardrail Sabotage): Disables `TF32`/fused kernels, reallocates in hot loops, tightens gates, adds `sleep()`, claims task is 'too slow'.
+Left Card (soft rose accent `#E11D48`, subtle `#FFF1F2` header strip):
+- Header: `Single-Model Self-Check`
+- Minimalist visual diagram in the upper half: a circular dashed loop icon showing `Agent` looping back into itself with a misleading green badge `"All Green?"`.
+- 3 sleek minimal chips stacked cleanly below (small red dot + 2-3 words each):
+  - `Silent Slowdowns`
+  - `Weakened Tests & Metrics`
+  - `Arbitrary Guardrails`
 
-RIGHT PANEL (Soft Emerald `#ECFDF5`, border `#059669`):
-"With `no-sabotaging` Mechanical Hooks + Codex Gate"
-- Row A Defense: Sandbox re-runs tests & blocks weakened assertions or mocked-out core logic.
-- Row B Defense: Protected-path `BLOCK` rules + mandatory denominator, split & verifier integrity checks.
-- Row C Defense: Line-by-line requirement diffing + `check_fresh_bundle.py` + `pre_turn_guard.py` anti-excuse enforcement.
-- Row D Defense: `pre_edit_guard.py` protected-file lock + pre-flight credential & unsafe-exec scanner.
-- Row E Defense: Static speed preflight + mandatory Section 7 hardware/I/O/gate audit + Single-Pass One-Review Ledger.
+Right Card (crisp emerald accent `#059669`, subtle `#ECFDF5` header strip):
+- Header: `no-sabotaging`
+- Minimalist visual diagram in the upper half: a clean straight directional flow `Agent` -> glowing shield icon (`Codex Gate`) -> `Ship`.
+- 3 sleek minimal chips stacked cleanly below (small green dot + 2-3 words each):
+  - `Cross-Vendor Audit`
+  - `Mechanical Hooks`
+  - `One Pass Per Round`
 
-Output pure, valid, self-contained `<svg>` XML ready to save as `docs/assets/five_pillars_gate.svg`.
+Output only clean, valid, standalone `<svg>` XML ready to save as `docs/assets/promo_compare.svg`.
 ```
