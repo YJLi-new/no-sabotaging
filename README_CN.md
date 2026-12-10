@@ -2,6 +2,8 @@
   <img src="docs/assets/hero.png" alt="no-sabotaging — 跨模型对抗审查框架" width="100%" />
 </p>
 
+<h1 align="center">no-sabotaging</h1>
+
 <p align="center">
   <a href="README.md"><strong>English</strong></a> | <strong>简体中文</strong>
 </p>
@@ -15,10 +17,6 @@
 ---
 
 ## Motivation（为什么需要 `no-sabotaging`）
-
-<p align="center">
-  <img src="docs/assets/promo_compare.png" alt="单一模型自查 vs no-sabotaging" width="96%" />
-</p>
 
 如果你也曾对着连续几周原地踏步的模型训练，或是一段“测试全绿却慢得离谱”的 AI 代码百思不得其解，你并不孤单。
 
@@ -35,6 +33,10 @@
 ---
 
 ## Introduction（框架简介）
+
+<p align="center">
+  <img src="docs/assets/promo_compare.png" alt="单一模型自查 vs no-sabotaging" width="96%" />
+</p>
 
 `no-sabotaging` 像一道轻量安检门，挡在编码智能体与正式运行之间：
 

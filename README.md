@@ -2,6 +2,8 @@
   <img src="docs/assets/hero.png" alt="no-sabotaging — Cross-Model Adversarial Harness" width="100%" />
 </p>
 
+<h1 align="center">no-sabotaging</h1>
+
 <p align="center">
   <strong>English</strong> | <a href="README_CN.md"><strong>简体中文</strong></a>
 </p>
@@ -15,10 +17,6 @@
 ---
 
 ## Motivation
-
-<p align="center">
-  <img src="docs/assets/promo_compare.png" alt="Single-Model Self-Check vs no-sabotaging" width="96%" />
-</p>
 
 If you have ever lost days — or weeks — wondering why a model training run stalled or why an AI-written optimization felt mysteriously slow, you are not alone.
 
@@ -35,6 +33,10 @@ Whether this comes from provider-side safety limits, silent downgrades, or what 
 ---
 
 ## Introduction
+
+<p align="center">
+  <img src="docs/assets/promo_compare.png" alt="Single-Model Self-Check vs no-sabotaging" width="96%" />
+</p>
 
 `no-sabotaging` acts as a lightweight checkpoint between your coding agent and your actual run:
 
