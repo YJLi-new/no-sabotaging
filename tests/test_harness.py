@@ -617,6 +617,7 @@ class TestClaudeCodeHooks(unittest.TestCase):
 
 class TestRepositoryHygiene(unittest.TestCase):
     def test_all_files_use_pure_lf_no_middle_dot_valid_json_and_bash(self):
+        binary_ext = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")
         checked_count = 0
         for dirpath, dirnames, filenames in os.walk(REPO_ROOT):
             dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__", ".pytest_cache", ".claude")]
@@ -627,6 +628,10 @@ class TestRepositoryHygiene(unittest.TestCase):
                 rel = os.path.relpath(fp, REPO_ROOT).replace("\\", "/")
                 with open(fp, "rb") as fh:
                     raw = fh.read()
+                if fn.lower().endswith(binary_ext):
+                    self.assertGreater(len(raw), 100, f"Corrupt or empty binary asset: {rel}")
+                    checked_count += 1
+                    continue
                 self.assertGreater(len(raw), 10, f"Empty or near-empty file detected: {rel}")
                 self.assertNotIn(b"\r\n", raw, f"CRLF detected in {rel}; pure LF required")
                 txt = raw.decode("utf-8")

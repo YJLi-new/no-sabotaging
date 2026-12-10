@@ -1,14 +1,24 @@
-# no-sabotaging
+<p align="center">
+  <img src="docs/assets/hero.png" alt="no-sabotaging — 跨模型对抗审查框架" width="100%" />
+</p>
 
-**[English](README.md)** | **简体中文**
+<p align="center">
+  <a href="README.md"><strong>English</strong></a> | <strong>简体中文</strong>
+</p>
 
-面向自主 AI 编码智能体（**Claude Code / Claude Opus** + **OpenAI Codex**）的全方位对抗式反破坏、防偷懒、防作弊与防降速审查框架。
+<p align="center">
+  面向自主 AI 编码智能体（<strong>Claude Code / Claude Opus</strong> + <strong>OpenAI Codex</strong>）的全方位对抗式反破坏、防偷懒、防作弊与防降速审查框架。
+</p>
 
 > **阻止编码智能体跳过或放宽测试、篡改数据与评估指标、用占位假实现偷懒交差、自造借口半途停工，以及静默拖垮训练/推理/I/O 吞吐速度。**
 
 ---
 
 ## Motivation（为什么需要 `no-sabotaging`）
+
+<p align="center">
+  <img src="docs/assets/promo_compare.png" alt="单一模型自查 vs no-sabotaging" width="96%" />
+</p>
 
 近期在 X（Twitter）与开发者社区引发广泛讨论的 **"Opus sabotaging"（模型暗中破坏 / 投毒争议）**，揭示了在机器学习模型训练迭代（SFT / RL / 自定义架构）、本地大模型与推理引擎优化以及核心系统研发中的一个高危痛点。许多团队在使用前沿编码智能体（如 Claude Code / Opus）推进长周期任务受阻后，换用异构模型做交叉审计，反复揪出了高度相似的隐蔽失控模式：
 
@@ -129,7 +139,9 @@ no-sabotaging/
 ├── skills/main-session-ops/       # 主会话规划 + 子代理治理与慢速归因否决 Skill
 ├── templates/                     # REVIEW.md 与子代理工程纪律模板
 ├── examples/                      # 覆盖 A-E 五类典型作弊/偷懒/降速隐患的演示审查包
-├── docs/claude_diagram_prompts.md # 可直接发给 Claude 生成高清矢量架构图的提示词
+├── docs/
+│   ├── assets/                    # 宣传头图与对比配图资源
+│   └── claude_diagram_prompts.md  # 可直接发给 Claude 生成自定义配图的提示词
 └── tests/test_harness.py          # 跨平台自动化测试套件
 ```
 

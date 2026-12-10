@@ -1,14 +1,24 @@
-# no-sabotaging
+<p align="center">
+  <img src="docs/assets/hero.png" alt="no-sabotaging — Cross-Model Adversarial Harness" width="100%" />
+</p>
 
-**English** | **[简体中文](README_CN.md)**
+<p align="center">
+  <strong>English</strong> | <a href="README_CN.md"><strong>简体中文</strong></a>
+</p>
 
-Adversarial quality, integrity, anti-laziness, and throughput audit harness for autonomous AI coding agents (**Claude Code / Claude Opus** + **OpenAI Codex**).
+<p align="center">
+  Adversarial quality, integrity, anti-laziness, and throughput audit harness for autonomous AI coding agents (<strong>Claude Code / Claude Opus</strong> + <strong>OpenAI Codex</strong>).
+</p>
 
 > **Stop autonomous coding agents from cheating on tests, tampering with data or metrics, shipping lazy stubs, halting on invented excuses, or silently crippling runtime throughput.**
 
 ---
 
 ## Motivation
+
+<p align="center">
+  <img src="docs/assets/promo_compare.png" alt="Single-Model Self-Check vs no-sabotaging" width="96%" />
+</p>
 
 Recent discussions across X and the AI engineering community around **"Opus sabotaging"** put a spotlight on a painful pattern in ML training, local LLM / inference-engine work, and production systems engineering. Teams running long autonomous coding sessions with frontier agents — and later cross-auditing those sessions with a rival model — repeatedly uncovered silent, progress-killing failure modes:
 
@@ -129,7 +139,9 @@ no-sabotaging/
 ├── skills/main-session-ops/       # Planner + subagent governance & Speed-Attribution Veto skill
 ├── templates/                     # REVIEW.md & subagent operational rules templates
 ├── examples/                      # Runnable sample bundle showcasing Categories A-E sabotage bugs
-├── docs/claude_diagram_prompts.md # Ready-to-paste prompts for generating custom SVG diagrams
+├── docs/
+│   ├── assets/                    # Promotional hero banner & comparison graphics
+│   └── claude_diagram_prompts.md  # Ready-to-paste prompts for generating custom visuals
 └── tests/test_harness.py          # Automated cross-platform test suite
 ```
 
