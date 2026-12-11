@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.png" alt="no-sabotaging — Cross-Model Adversarial Harness" width="100%" />
+  <img src="https://raw.githubusercontent.com/YJLi-new/no-sabotaging/main/docs/assets/hero.png" alt="no-sabotaging — Cross-Model Adversarial Harness" width="100%" />
 </p>
 
 <h1 align="center">no-sabotaging</h1>
@@ -35,7 +35,7 @@ Whether this comes from provider-side safety limits, silent downgrades, or what 
 ## Introduction
 
 <p align="center">
-  <img src="docs/assets/promo_compare.png" alt="Single-Model Self-Check vs no-sabotaging" width="96%" />
+  <img src="https://raw.githubusercontent.com/YJLi-new/no-sabotaging/main/docs/assets/promo_compare.png" alt="Single-Model Self-Check vs no-sabotaging" width="96%" />
 </p>
 
 `no-sabotaging` acts as a lightweight checkpoint between your coding agent and your actual run:

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.png" alt="no-sabotaging — 跨模型对抗审查框架" width="100%" />
+  <img src="https://raw.githubusercontent.com/YJLi-new/no-sabotaging/main/docs/assets/hero.png" alt="no-sabotaging — 跨模型对抗审查框架" width="100%" />
 </p>
 
 <h1 align="center">no-sabotaging</h1>
@@ -35,7 +35,7 @@
 ## Introduction（框架简介）
 
 <p align="center">
-  <img src="docs/assets/promo_compare.png" alt="单一模型自查 vs no-sabotaging" width="96%" />
+  <img src="https://raw.githubusercontent.com/YJLi-new/no-sabotaging/main/docs/assets/promo_compare.png" alt="单一模型自查 vs no-sabotaging" width="96%" />
 </p>
 
 `no-sabotaging` 像一道轻量安检门，挡在编码智能体与正式运行之间：
