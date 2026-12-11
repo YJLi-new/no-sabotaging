@@ -1,4 +1,4 @@
-# Review `<lane>` round `<n>` — `<one-line summary of round goal>`
+# Review `<task>` round `<n>` — `<one-line summary of round goal>`
 
 ## Requirement (verbatim excerpt)
 - Plan / specification reference: `notes/<task>_plan.md` (Revision `<N>`)

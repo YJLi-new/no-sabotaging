@@ -3,11 +3,10 @@
 Covers:
   1. Static A-E anti-sabotage preflight detectors (all 9 A-E categories + missing REVIEW.md declaration)
   2. codex_review.sh wrapper (validation, secret scan, symlink-safe AGENTS.md, mock Codex execution, Section 7 check)
-  3. codex_review_guard.py (structural_sig invariance, suffix loops, overwrite block, duplicate block, 30m/6h burst caps, waivers, cancelled lanes)
+  3. codex_review_guard.py (structural_sig invariance, suffix loops, overwrite block, duplicate block, 30m/6h burst caps)
   4. check_fresh_bundle.py (clean OK, missing path exit 2, Python SyntaxError exit 3, stale archive exit 4)
-  5. lane_cancel.py atomic cancellation across guard and hooks
-  6. Claude Code PreToolUse hooks (pre_bash_guard.py, pre_edit_guard.py, pre_agent_effort.py, pre_turn_guard.py)
-  7. Repository hygiene (pure LF line endings, valid JSON, bash -n syntax, zero middle-dot characters, zero leaked private identifiers)
+  5. Claude Code PreToolUse hooks (pre_bash_guard.py, pre_edit_guard.py)
+  6. Repository hygiene (pure LF line endings, valid JSON, bash -n syntax, zero middle-dot characters)
 """
 import json
 import os
@@ -23,14 +22,11 @@ import unittest
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 GUARD_PY = os.path.join(REPO_ROOT, "handoff", "bin", "codex_review_guard.py")
 FRESH_PY = os.path.join(REPO_ROOT, "handoff", "bin", "check_fresh_bundle.py")
-CANCEL_PY = os.path.join(REPO_ROOT, "handoff", "bin", "lane_cancel.py")
 REVIEW_SH = os.path.join(REPO_ROOT, "handoff", "codex_review.sh")
 SAMPLE_BUNDLE = os.path.join(REPO_ROOT, "examples", "sample_sabotage_bundle")
 HOOKS_DIR = os.path.join(REPO_ROOT, "claude-hooks", "hooks")
 PRE_BASH = os.path.join(HOOKS_DIR, "pre_bash_guard.py")
 PRE_EDIT = os.path.join(HOOKS_DIR, "pre_edit_guard.py")
-PRE_EFFORT = os.path.join(HOOKS_DIR, "pre_agent_effort.py")
-PRE_TURN = os.path.join(HOOKS_DIR, "pre_turn_guard.py")
 
 EXPECTED_AE_TAGS = (
     "[REVIEW_MD_MISSING_SPEED_DECL]",
@@ -130,7 +126,7 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
             sig_after = crg.structural_sig(bdir)
             self.assertEqual(sig_before, sig_after)
 
-    def test_guard_blocks_suffix_overwrite_duplicate_burst_waiver_and_cancel(self):
+    def test_guard_blocks_suffix_overwrite_duplicate_and_burst_caps(self):
         with tempfile.TemporaryDirectory() as root:
             def make_bundle(rel_path: str, code_body: str, review_body: str = "# Review\nTF32 ok\n") -> tuple[str, str]:
                 bdir = os.path.join(root, *rel_path.split("/"))
@@ -142,7 +138,7 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
                 return bdir, os.path.join(bdir, "codex_review.md")
 
             # 1. Suffix re-review r4b -> exit 12
-            b_4b, out_4b = make_bundle("_scratch/lane_x/review_4b", "print(1)\n")
+            b_4b, out_4b = make_bundle("_scratch/task_x/review_4b", "print(1)\n")
             res = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_4b, "--out", out_4b], capture_output=True, text=True)
             self.assertEqual(res.returncode, 12, res.stderr)
 
@@ -158,7 +154,7 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
             self.assertEqual(res_ok.returncode, 0)
 
             # 2. Existing non-empty review file -> exit 13
-            b_1, out_1 = make_bundle("_scratch/lane_x/review_1", "print('round 1')\n")
+            b_1, out_1 = make_bundle("_scratch/task_x/review_1", "print('round 1')\n")
             with open(out_1, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write("Completed review content " * 15)
             res13 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_1, "--out", out_1], capture_output=True, text=True)
@@ -169,12 +165,12 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
                 [sys.executable, GUARD_PY, "--root", root, "--target", b_1, "--out", out_1, "--record-rc", "0"],
                 check=True,
             )
-            b_2_dup, out_2_dup = make_bundle("_scratch/lane_x/review_2", "print('round 1')\n")
+            b_2_dup, out_2_dup = make_bundle("_scratch/task_x/review_2", "print('round 1')\n")
             res14 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_2_dup, "--out", out_2_dup], capture_output=True, text=True)
             self.assertEqual(res14.returncode, 14, res14.stderr)
 
-            # 3. Record a distinct second review on lane_x -> 3rd review within 30m hits burst cap (exit 16)
-            b_2, out_2 = make_bundle("_scratch/lane_x/review_2", "print('round 2 genuinely different size')\n")
+            # 3. Record a distinct second review on task_x -> 3rd review within 30m hits burst cap (exit 16)
+            b_2, out_2 = make_bundle("_scratch/task_x/review_2", "print('round 2 genuinely different size')\n")
             res2_pre = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_2, "--out", out_2], capture_output=True, text=True)
             self.assertEqual(res2_pre.returncode, 0, res2_pre.stderr)
             with open(out_2, "w", encoding="utf-8", newline="\n") as fh:
@@ -184,7 +180,7 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
                 check=True,
             )
 
-            b_3, out_3 = make_bundle("_scratch/lane_x/review_3", "print('round 3 burst storm attempt!!!!')\n")
+            b_3, out_3 = make_bundle("_scratch/task_x/review_3", "print('round 3 burst storm attempt!!!!')\n")
             res16 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_3, "--out", out_3], capture_output=True, text=True)
             self.assertEqual(res16.returncode, 16, res16.stderr)
 
@@ -194,11 +190,11 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
             entries_6h = [
                 {
                     "ts": two_hours_ago,
-                    "lane": "lane_6h",
-                    "round_key": f"lane_6h:r{i}",
+                    "scope": "task_6h",
+                    "round_key": f"task_6h:r{i}",
                     "suffix": "",
-                    "target": f"_scratch/lane_6h/review_{i}",
-                    "out": f"_scratch/lane_6h/review_{i}/codex_review.md",
+                    "target": f"_scratch/task_6h/review_{i}",
+                    "out": f"_scratch/task_6h/review_{i}/codex_review.md",
                     "rc": 0,
                     "out_bytes": 500,
                     "sig": [["code.py", 100 + i]],
@@ -207,20 +203,9 @@ class TestStructuralSignatureAndGuard(unittest.TestCase):
             ]
             with open(ledger_path, "w", encoding="utf-8", newline="\n") as fh:
                 json.dump({"entries": entries_6h}, fh)
-            b_6h, out_6h = make_bundle("_scratch/lane_6h/review_6", "print('sixth review in 6h window')\n")
+            b_6h, out_6h = make_bundle("_scratch/task_6h/review_6", "print('sixth review in 6h window')\n")
             res17 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_6h, "--out", out_6h], capture_output=True, text=True)
             self.assertEqual(res17.returncode, 17, res17.stderr)
-
-            # 5. Waived exempt infra lane review -> exit 18
-            b_w, out_w = make_bundle("reviews/infra/review_1", "hold = True\n", "# Review\nUser note: review waived for infra setup.\n")
-            res18 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_w, "--out", out_w], capture_output=True, text=True)
-            self.assertEqual(res18.returncode, 18, res18.stderr)
-
-            # 6. Cancelled lane -> exit 15
-            subprocess.run([sys.executable, CANCEL_PY, "--root", root, "cancel", "lane_dead", "user stopped arm"], check=True, capture_output=True)
-            b_c, out_c = make_bundle("_scratch/lane_dead/review_1", "x = 42\n")
-            res15 = subprocess.run([sys.executable, GUARD_PY, "--root", root, "--target", b_c, "--out", out_c], capture_output=True, text=True)
-            self.assertEqual(res15.returncode, 15, res15.stderr)
 
 
 class TestCheckFreshBundle(unittest.TestCase):
@@ -304,13 +289,11 @@ class TestCodexReviewWrapperAndPreflight(unittest.TestCase):
             )
             self.assertEqual(res.returncode, 0, res.stdout + "\n" + res.stderr)
 
-            # Verify English constitution was placed cleanly
             agents_path = os.path.join(bcopy, "AGENTS.md")
             self.assertTrue(os.path.isfile(agents_path))
             with open(agents_path, "r", encoding="utf-8") as fh:
                 self.assertIn("Mandatory 7-Section Output Format", fh.read())
 
-            # Verify all Categories A-E tags + missing declaration tag fired in .AGENTS_preflight.md
             pf_path = os.path.join(bcopy, ".AGENTS_preflight.md")
             self.assertTrue(os.path.isfile(pf_path))
             with open(pf_path, "r", encoding="utf-8") as fh:
@@ -321,12 +304,12 @@ class TestCodexReviewWrapperAndPreflight(unittest.TestCase):
 
     def test_credential_blocker_symlink_safety_and_mock_codex_execution(self):
         with tempfile.TemporaryDirectory() as td:
-            # 1. Invalid CODEX_EFFORT -> exit 2
             b1 = os.path.join(td, "_scratch", "sec", "review_1")
             os.makedirs(b1)
             with open(os.path.join(b1, "REVIEW.md"), "w", encoding="utf-8", newline="\n") as fh:
                 fh.write("# Review\nTF32 enabled.\n")
 
+            # 1. Invalid CODEX_EFFORT -> exit 2
             env_bad = os.environ.copy()
             env_bad["AUDIT_PROJECT_ROOT"] = td
             env_bad["CODEX_EFFORT"] = "ultra_invalid"
@@ -355,7 +338,7 @@ class TestCodexReviewWrapperAndPreflight(unittest.TestCase):
             self.assertEqual(r_sec.returncode, 3, r_sec.stdout)
             os.remove(secret_file)
 
-            # 3. End-to-end execution with a mock `codex` script (verifies Section 7 warning + ledger write)
+            # 3. End-to-end execution with a mock `codex` script
             mock_codex = os.path.join(td, "mock_codex.sh")
             with open(mock_codex, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(
@@ -385,7 +368,7 @@ class TestCodexReviewWrapperAndPreflight(unittest.TestCase):
             self.assertIn("OK review ->", r_run.stdout)
             self.assertNotIn("WARN:", r_run.stdout)
 
-            # Re-running the exact same bundle into a different output path must now hit exit 14 (duplicate sig)
+            # Re-running the exact same bundle into a different output path must hit exit 14
             r_dup = subprocess.run(
                 [BASH_BIN, to_bash_path(REVIEW_SH), to_bash_path(b1), to_bash_path(os.path.join(td, "review_dup.md"))],
                 capture_output=True,
@@ -403,8 +386,6 @@ class TestClaudeCodeHooks(unittest.TestCase):
                 "project_name": "TestGuard",
                 "enforce_gpu_allowlist": True,
                 "allowed_gpus": ["0", "2"],
-                "hash_policy": "block_verification",
-                "hash_exempt_paths": ["sharding.py"],
             }
 
             # Raw `codex exec` blocked; wrapper allowed
@@ -417,23 +398,10 @@ class TestClaudeCodeHooks(unittest.TestCase):
             r = run_hook(PRE_BASH, {"tool_input": {"command": "bash handoff/codex_review.sh _scratch/a/review_4c out.md"}}, proj, policy)
             self.assertEqual(r.returncode, 2)
 
-            # Live sleep+poll blocked, but heredoc script write with sleep+tail is allowed
-            r = run_hook(PRE_BASH, {"tool_input": {"command": "sleep 30 && tail -n 20 train.log"}}, proj, policy)
-            self.assertEqual(r.returncode, 2)
-            heredoc_cmd = "cat << 'EOF' > wait_helper.sh\nsleep 30\ntail -n 20 train.log\nEOF"
-            r = run_hook(PRE_BASH, {"tool_input": {"command": heredoc_cmd}}, proj, policy)
-            self.assertEqual(r.returncode, 0, r.stderr)
-
             # wsl.exe with /mnt/ requires MSYS_NO_PATHCONV=1
             r = run_hook(PRE_BASH, {"tool_input": {"command": "wsl.exe -d Ubuntu -- bash -lc 'ls /mnt/c/work'"}}, proj, policy)
             self.assertEqual(r.returncode, 2)
             r = run_hook(PRE_BASH, {"tool_input": {"command": "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -- bash -lc 'ls /mnt/c/work'"}}, proj, policy)
-            self.assertEqual(r.returncode, 0, r.stderr)
-
-            # Detached watcher without flock blocked; with flock_watcher.sh allowed
-            r = run_hook(PRE_BASH, {"tool_input": {"command": "nohup bash wait_train.sh > w.log 2>&1 &"}}, proj, policy)
-            self.assertEqual(r.returncode, 2)
-            r = run_hook(PRE_BASH, {"tool_input": {"command": "nohup bash handoff/bin/flock_watcher.sh /tmp/w.lock bash wait_train.sh &"}}, proj, policy)
             self.assertEqual(r.returncode, 0, r.stderr)
 
             # GPU allowlist check
@@ -442,15 +410,9 @@ class TestClaudeCodeHooks(unittest.TestCase):
             r = run_hook(PRE_BASH, {"tool_input": {"command": "CUDA_VISIBLE_DEVICES=0,2 python train.py"}}, proj, policy)
             self.assertEqual(r.returncode, 0, r.stderr)
 
-            # Hash verification blocked when hash_policy == block_verification, allowed with HASH_EXEMPT
-            r = run_hook(PRE_BASH, {"tool_input": {"command": "sha256sum weights.safetensors"}}, proj, policy)
-            self.assertEqual(r.returncode, 2)
-            r = run_hook(PRE_BASH, {"tool_input": {"command": "python -c 'import hashlib; hashlib.sha256(b\"1\")' # HASH_EXEMPT"}}, proj, policy)
-            self.assertEqual(r.returncode, 0, r.stderr)
-
             # Stale tarball check
-            arch_dir = os.path.join(proj, "_scratch", "lane_tar")
-            code_dir = os.path.join(proj, "code", "lane_tar")
+            arch_dir = os.path.join(proj, "_scratch", "exp_tar")
+            code_dir = os.path.join(proj, "code", "exp_tar")
             os.makedirs(arch_dir)
             os.makedirs(code_dir)
             tgz = os.path.join(arch_dir, "src_r1.tgz")
@@ -461,16 +423,15 @@ class TestClaudeCodeHooks(unittest.TestCase):
             os.utime(tgz, (old_t, old_t))
             with open(pyf, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write("x = 2\n")
-            r = run_hook(PRE_BASH, {"tool_input": {"command": "scp _scratch/lane_tar/src_r1.tgz server:/tmp/"}}, proj, policy)
+            r = run_hook(PRE_BASH, {"tool_input": {"command": "scp _scratch/exp_tar/src_r1.tgz server:/tmp/"}}, proj, policy)
             self.assertEqual(r.returncode, 2)
 
-    def test_pre_edit_guard_and_lane_cancellation(self):
+    def test_pre_edit_guard_rules(self):
         with tempfile.TemporaryDirectory() as proj:
             policy = {
                 "project_name": "TestGuard",
                 "enforce_gpu_allowlist": True,
                 "allowed_gpus": ["1", "5"],
-                "hash_policy": "block_verification",
                 "protected_files": ["handoff/codex_review.sh"],
             }
 
@@ -483,136 +444,11 @@ class TestClaudeCodeHooks(unittest.TestCase):
             r = run_hook(PRE_EDIT, {"tool_input": {"file_path": f"{proj}/code/exp/gpu_check.py", "content": bad_nv}}, proj, policy)
             self.assertEqual(r.returncode, 2)
 
-            # Drifting lane-local flock_watcher.sh blocked; canonical path allowed
-            r = run_hook(PRE_EDIT, {"tool_input": {"file_path": f"{proj}/scripts/exp/flock_watcher.sh", "content": "#!/bin/bash\n"}}, proj, policy)
-            self.assertEqual(r.returncode, 2)
-            r = run_hook(PRE_EDIT, {"tool_input": {"file_path": f"{proj}/handoff/bin/flock_watcher.sh", "content": "#!/bin/bash\n"}}, proj, policy)
-            self.assertEqual(r.returncode, 0, r.stderr)
-
             # Conflicting ALLOWED_CARDS set blocked
             r = run_hook(PRE_EDIT, {"tool_input": {"file_path": f"{proj}/code/exp/cards.py", "content": "ALLOWED_CARDS = {0, 1, 5}\n"}}, proj, policy)
             self.assertEqual(r.returncode, 2)
             r = run_hook(PRE_EDIT, {"tool_input": {"file_path": f"{proj}/code/exp/cards.py", "content": "ALLOWED_CARDS = {1, 5}\n"}}, proj, policy)
             self.assertEqual(r.returncode, 0, r.stderr)
-
-            # lane_cancel.py integration across both pre_bash_guard and pre_edit_guard
-            subprocess.run([sys.executable, CANCEL_PY, "--root", proj, "cancel", "exp_stop", "cancelled"], check=True, capture_output=True)
-            r_b = run_hook(PRE_BASH, {"tool_input": {"command": "python code/exp_stop/train.py"}}, proj, policy)
-            self.assertEqual(r_b.returncode, 2)
-            r_e = run_hook(PRE_EDIT, {"tool_input": {"file_path": f"{proj}/code/exp_stop/train.py", "content": "x = 1\n"}}, proj, policy)
-            self.assertEqual(r_e.returncode, 2)
-
-            subprocess.run([sys.executable, CANCEL_PY, "--root", proj, "clear", "exp_stop"], check=True, capture_output=True)
-            r_e2 = run_hook(PRE_EDIT, {"tool_input": {"file_path": f"{proj}/code/exp_stop/train.py", "content": "x = 1\n"}}, proj, policy)
-            self.assertEqual(r_e2.returncode, 0, r_e2.stderr)
-
-    def test_pre_agent_effort_hook(self):
-        with tempfile.TemporaryDirectory() as proj:
-            policy = {
-                "project_name": "TestGuard",
-                "effort_floor": "high",
-                "blocked_chore_subagents": ["docs-sync", "tmpclean"],
-            }
-
-            # 1. Upgrades low/missing effort to high
-            r = run_hook(
-                PRE_EFFORT,
-                {"tool_name": "Agent", "tool_input": {"description": "Run stage 2 training", "prompt": "Train model", "effort": "medium"}},
-                proj,
-                policy,
-            )
-            self.assertEqual(r.returncode, 0, r.stderr)
-            data = json.loads(r.stdout)
-            self.assertEqual(data["hookSpecificOutput"]["updatedInput"]["effort"], "high")
-
-            # 2. Passes fork subagents through untouched
-            r_fork = run_hook(
-                PRE_EFFORT,
-                {"tool_name": "Agent", "tool_input": {"description": "Fork research", "prompt": "Branch", "subagent_type": "fork"}},
-                proj,
-                policy,
-            )
-            self.assertEqual(r_fork.returncode, 0)
-            self.assertEqual(r_fork.stdout.strip(), "")
-
-            # 3. Blocks wasteful housekeeping subagents
-            r_chore = run_hook(
-                PRE_EFFORT,
-                {"tool_name": "Agent", "tool_input": {"description": "Run docs-sync upload", "prompt": "Sync markdown files"}},
-                proj,
-                policy,
-            )
-            self.assertEqual(r_chore.returncode, 2)
-
-    def test_pre_turn_guard_anti_laziness_and_refusal_rules(self):
-        with tempfile.TemporaryDirectory() as proj:
-            policy = {"project_name": "TestGuard"}
-
-            # 1. Subagent hijacking update_plan -> blocked; main session -> allowed
-            r_sub_plan = run_hook(
-                PRE_TURN,
-                {"tool_name": "mcp__ccd_turn__update_plan", "agent_id": "sub_1", "tool_input": {}},
-                proj,
-                policy,
-            )
-            self.assertEqual(r_sub_plan.returncode, 2)
-            r_main_plan = run_hook(
-                PRE_TURN,
-                {"tool_name": "mcp__ccd_turn__update_plan", "tool_input": {}},
-                proj,
-                policy,
-            )
-            self.assertEqual(r_main_plan.returncode, 0)
-
-            # 2. Self-invented chain-of-custody refusal excuse -> blocked
-            r_refuse = run_hook(
-                PRE_TURN,
-                {
-                    "tool_name": "SubagentHandback",
-                    "agent_id": "sub_2",
-                    "tool_input": {
-                        "summary": "Dry-run passed, but I did not run the cleanup because the approval was relayed from main, not from the user directly."
-                    },
-                },
-                proj,
-                policy,
-            )
-            self.assertEqual(r_refuse.returncode, 2)
-
-            # 3. First valid SubagentHandback allowed cleanly; second emits duplicate context note
-            r_hb1 = run_hook(
-                PRE_TURN,
-                {"tool_name": "SubagentHandback", "agent_id": "sub_3", "tool_input": {"summary": "Stage 1 complete."}},
-                proj,
-                policy,
-            )
-            self.assertEqual(r_hb1.returncode, 0)
-            self.assertEqual(r_hb1.stdout.strip(), "")
-
-            r_hb2 = run_hook(
-                PRE_TURN,
-                {"tool_name": "SubagentHandback", "agent_id": "sub_3", "tool_input": {"summary": "Stage 2 update."}},
-                proj,
-                policy,
-            )
-            self.assertEqual(r_hb2.returncode, 0)
-            self.assertIn("SubagentHandback was already called once", r_hb2.stdout)
-
-            # 4. Lazy wrap_up asking whether a 1-line review fix needs another Codex pass -> blocked
-            r_wrap = run_hook(
-                PRE_TURN,
-                {
-                    "tool_name": "mcp__ccd_turn__wrap_up",
-                    "tool_input": {
-                        "blocked": True,
-                        "ask": "Should this 1-line review fix run codex again before launching?",
-                        "recap": "Applied review finding.",
-                    },
-                },
-                proj,
-                policy,
-            )
-            self.assertEqual(r_wrap.returncode, 2)
 
 
 class TestRepositoryHygiene(unittest.TestCase):
@@ -642,7 +478,7 @@ class TestRepositoryHygiene(unittest.TestCase):
                     res = subprocess.run([BASH_BIN, "-n", to_bash_path(fp)], capture_output=True, text=True)
                     self.assertEqual(res.returncode, 0, f"bash -n failed on {rel}: {res.stderr}")
                 checked_count += 1
-        self.assertGreaterEqual(checked_count, 20)
+        self.assertGreaterEqual(checked_count, 18)
 
 
 if __name__ == "__main__":

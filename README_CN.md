@@ -60,8 +60,8 @@ flowchart LR
    在 AI 审查前先自动扫一遍代码改动，把明显风险精确标到行号；同步代码包前自动核对语法和打包时间，避免把旧代码或坏代码发上机器。
 3. **同一份代码只审一次（拒绝死循环）**
    自动记录每轮审查状态，照意见修完就直接运行，不会因为严格审查陷入没完没了的反复重审。
-4. **即插即用的 Claude Code 机械护栏（[`claude-hooks/`](claude-hooks/) 与 [`skills/main-session-ops/`](skills/main-session-ops/SKILL.md)）**
-   用轻量钩子直接拦住绕过审查、`sleep` 死等、篡改受保护规则以及编造借口停工等行为，让长程开发既安全又顺畅。
+4. **即插即用的 Claude Code 机械护栏（[`claude-hooks/`](claude-hooks/)）**
+   轻量 `PreToolUse` 钩子直接拦住绕过 `codex_review.sh`、重复复审循环、偷改审查规则或受保护评测文件，以及上传过期代码包。
 
 ---
 
@@ -113,8 +113,7 @@ cp claude-hooks/audit_policy.example.json /path/to/your-project/.claude/audit_po
 ```
 
 1. 将 [`claude-hooks/settings.example.json`](claude-hooks/settings.example.json) 合并到项目的 `.claude/settings.json`。
-2. 按需编辑 `.claude/audit_policy.json`（配置可用设备白名单、受保护文件、子代理推理强度下限与审查限流阈值）。
-3. *(可选)* 将 [`skills/main-session-ops`](skills/main-session-ops/SKILL.md) 复制到 `~/.claude/skills/main-session-ops/`。
+2. 按需编辑 `.claude/audit_policy.json`（配置受保护文件、审查限流阈值与可选 GPU 白名单）。
 
 ### 4. 运行自动化测试套件
 
@@ -134,12 +133,9 @@ no-sabotaging/
 │   ├── codex_AGENTS.md            # 中文对抗式审查宪章 (A-E 五大必查项 + 必填第 1-7 节)
 │   └── bin/
 │       ├── codex_review_guard.py  # 零哈希单轮限审账本与防复审风暴守卫
-│       ├── check_fresh_bundle.py  # 语法与代码包新鲜度校验门控 (防发过期/损坏包)
-│       ├── lane_cancel.py         # 后台子代理分支一键原子取消工具
-│       └── flock_watcher.sh       # 单实例阻塞等待辅助脚本 (零轮询)
-├── claude-hooks/                  # Claude Code 四大 PreToolUse 机械钩子与策略模板
-├── skills/main-session-ops/       # 主会话规划 + 子代理治理与慢速归因否决 Skill
-├── templates/                     # REVIEW.md 与子代理工程纪律模板
+│       └── check_fresh_bundle.py  # 语法与代码包新鲜度校验门控 (防发过期/损坏包)
+├── claude-hooks/                  # Claude Code PreToolUse 机械钩子 (Bash 与编辑审查守卫)
+├── templates/                     # 审查包 REVIEW.md 模板
 ├── examples/                      # 覆盖 A-E 五类典型作弊/偷懒/降速隐患的演示审查包
 ├── docs/
 │   ├── assets/                    # 宣传头图与对比配图资源

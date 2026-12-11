@@ -4,9 +4,9 @@ __pycache__/
 .claude/state/
 .claude/audit_policy.json
 *.log
-.AGENTS_speed_preflight.md
+.AGENTS_preflight.md
 .AGENTS.md.*
-.AGENTS.speed.*
+.AGENTS.preflight.*
 examples/sample_sabotage_bundle/AGENTS.md
 examples/sample_sabotage_bundle/codex_review.md
 _scratch/

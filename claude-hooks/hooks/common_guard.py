@@ -1,4 +1,4 @@
-"""Shared helpers and policy loader for Claude Code PreToolUse mechanical hooks."""
+"""Shared helpers and policy loader for Claude Code PreToolUse audit hooks."""
 import json
 import os
 import sys
@@ -19,22 +19,16 @@ POLICY_PATH = os.environ.get("AUDIT_POLICY_FILE") or os.path.join(PROJECT_ROOT, 
 def load_audit_policy() -> dict:
     defaults = {
         "project_name": "no-sabotaging",
-        "enforce_gpu_allowlist": False,
-        "allowed_gpus": [],
-        "lane_dirs": ["_scratch", "src", "code", "scripts", "runs", "experiments", "lanes"],
-        "protected_files": [],
-        "hash_policy": "allow",
-        "hash_exempt_paths": [],
-        "effort_floor": "high",
-        "blocked_chore_subagents": [
-            "docs-sync",
-            "tmp-cleanup",
-            "format-only",
+        "protected_files": [
+            "handoff/codex_review.sh",
+            "handoff/codex_AGENTS.md",
+            "handoff/codex_AGENTS.en.md",
+            "handoff/bin/codex_review_guard.py",
         ],
-        "block_powershell_cmd": False,
         "review_burst_30m": 2,
         "review_burst_6h": 5,
-        "waiver_lanes": ["infra", "ops"],
+        "enforce_gpu_allowlist": False,
+        "allowed_gpus": [],
     }
     if os.path.isfile(POLICY_PATH):
         try:
@@ -55,16 +49,9 @@ def read_hook_input() -> dict:
         return {}
 
 
-def is_subagent(payload: dict) -> bool:
-    if payload.get("agent_id") or payload.get("agent_type"):
-        return True
-    tp = str(payload.get("transcript_path") or "")
-    return "subagents" in tp.replace("\\", "/")
-
-
 def block(reason: str) -> None:
     policy = load_audit_policy()
-    tag = policy.get("project_name") or "AUDIT GUARD"
+    tag = policy.get("project_name") or "no-sabotaging"
     sys.stderr.write(f"[{tag} BLOCKED] {reason}\n")
     sys.exit(2)
 
@@ -91,12 +78,3 @@ def load_json_state(name: str, default):
             return json.load(fh)
     except Exception:
         return default
-
-
-def save_json_state(name: str, obj) -> None:
-    os.makedirs(STATE_DIR, exist_ok=True)
-    p = os.path.join(STATE_DIR, name)
-    tmp = p + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(obj, fh, ensure_ascii=False, indent=2)
-    os.replace(tmp, p)

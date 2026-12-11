@@ -1,23 +1,13 @@
 {
   "project_name": "no-sabotaging",
-  "enforce_gpu_allowlist": false,
-  "allowed_gpus": ["0", "1"],
-  "lane_dirs": ["_scratch", "src", "code", "scripts", "runs", "experiments", "lanes"],
   "protected_files": [
     "handoff/codex_review.sh",
     "handoff/codex_AGENTS.md",
-    "handoff/codex_AGENTS.en.md"
+    "handoff/codex_AGENTS.en.md",
+    "handoff/bin/codex_review_guard.py"
   ],
-  "hash_policy": "allow",
-  "hash_exempt_paths": [],
-  "effort_floor": "high",
-  "blocked_chore_subagents": [
-    "docs-sync",
-    "tmp-cleanup",
-    "format-only"
-  ],
-  "block_powershell_cmd": false,
   "review_burst_30m": 2,
   "review_burst_6h": 5,
-  "waiver_lanes": ["infra", "ops"]
+  "enforce_gpu_allowlist": false,
+  "allowed_gpus": ["0", "1"]
 }

@@ -60,8 +60,8 @@ flowchart LR
    Automatically scans changed files before the AI reviewer runs so obvious red flags are pinned to exact lines, and verifies that code archives are up to date and syntax-clean before deployment.
 3. **One Review Per Round (No Endless Loops)**
    Tracks reviewed bundles automatically so each round is audited **once** — once you fix the findings, you ship immediately without falling into infinite re-review loops.
-4. **Drop-In Claude Code Guardrails ([`claude-hooks/`](claude-hooks/) & [`skills/main-session-ops/`](skills/main-session-ops/SKILL.md))**
-   Lightweight hooks stop agents from bypassing reviews, looping on `sleep`, editing protected rules, or stalling over invented refusal excuses — keeping your workflow fast and predictable.
+4. **Drop-In Claude Code Guardrails ([`claude-hooks/`](claude-hooks/))**
+   Lightweight `PreToolUse` hooks stop Claude from bypassing `codex_review.sh`, triggering suffix re-review loops, editing protected audit rules/eval files, or shipping stale code archives.
 
 ---
 
@@ -103,7 +103,7 @@ Common environment options:
 - `CODEX_MODEL`: Optional model slug passed to `codex exec -m`
 - `CODEX_TIMEOUT`: Timeout in seconds `60..7200` (default `1800`)
 
-### 3. Install Mechanical Hooks in a Claude Code Project
+### 3. Add Mechanical Hooks to a Claude Code Project
 
 ```bash
 mkdir -p /path/to/your-project/.claude/hooks
@@ -113,8 +113,7 @@ cp claude-hooks/audit_policy.example.json /path/to/your-project/.claude/audit_po
 ```
 
 1. Merge [`claude-hooks/settings.example.json`](claude-hooks/settings.example.json) into `/path/to/your-project/.claude/settings.json`.
-2. Customize `.claude/audit_policy.json` (device allowlist, protected paths, subagent effort floor, review burst limits).
-3. *(Optional)* Copy [`skills/main-session-ops`](skills/main-session-ops/SKILL.md) into `~/.claude/skills/main-session-ops/`.
+2. Customize `.claude/audit_policy.json` (protected files, review burst limits, and optional GPU allowlist).
 
 ### 4. Run the Test Suite
 
@@ -134,12 +133,9 @@ no-sabotaging/
 │   ├── codex_AGENTS.md            # Chinese review constitution (Categories A-E + Sections 1-7)
 │   └── bin/
 │       ├── codex_review_guard.py  # Zero-hash one-review-per-round ledger & burst limiter
-│       ├── check_fresh_bundle.py  # Syntax & archive-freshness gate preventing stale deployments
-│       ├── lane_cancel.py         # Atomic background lane cancellation utility
-│       └── flock_watcher.sh       # Single-instance blocking wait helper (zero polling)
-├── claude-hooks/                  # Claude Code PreToolUse hooks (bash, edit, effort & turn guards)
-├── skills/main-session-ops/       # Planner + subagent governance & Speed-Attribution Veto skill
-├── templates/                     # REVIEW.md & subagent operational rules templates
+│       └── check_fresh_bundle.py  # Syntax & archive-freshness gate preventing stale deployments
+├── claude-hooks/                  # Claude Code PreToolUse hooks (bash & edit audit guards)
+├── templates/                     # REVIEW.md template for review bundles
 ├── examples/                      # Runnable sample bundle showcasing Categories A-E sabotage bugs
 ├── docs/
 │   ├── assets/                    # Promotional hero banner & comparison graphics
